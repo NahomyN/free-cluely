@@ -1,5 +1,5 @@
 
-import { BrowserWindow, screen } from "electron"
+import { app, BrowserWindow, screen } from "electron"
 import { AppState } from "main"
 import path from "node:path"
 
@@ -7,7 +7,7 @@ const isDev = process.env.NODE_ENV === "development"
 
 const startUrl = isDev
   ? "http://localhost:5180"
-  : `file://${path.join(__dirname, "../dist/index.html")}`
+  : `file://${path.join(app.getAppPath(), "dist/index.html")}`
 
 export class WindowHelper {
   private mainWindow: BrowserWindow | null = null
