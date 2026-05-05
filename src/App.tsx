@@ -4,7 +4,6 @@ import { ToastViewport } from "@radix-ui/react-toast"
 import { useEffect, useRef, useState } from "react"
 import Solutions from "./_pages/Solutions"
 import { QueryClient, QueryClientProvider } from "react-query"
-import "./types/electron"
 
 const queryClient = new QueryClient({
   defaultOptions: {
