@@ -1,11 +1,11 @@
 {
   "name": "casepanel-overlay",
   "version": "1.0.0",
-  "main": "./dist-electron/main.js",
+  "main": "./dist-electron/electron/main.js",
   "scripts": {
     "clean": "rimraf dist dist-electron",
     "dev": "vite",
-    "build": "npm run clean && tsc && vite build",
+    "build": "npm run clean && tsc && tsc -p electron/tsconfig.json && vite build",
     "preview": "vite preview",
     "mock-backend": "node tools/mock-backend/server.js",
     "electron:dev": "tsc -p electron/tsconfig.json && cross-env NODE_ENV=development electron .",
@@ -26,15 +26,8 @@
       "node_modules/**/*"
     ],
     "directories": {
-      "output": "release",
-      "buildResources": "assets"
+      "output": "release"
     },
-    "extraResources": [
-      {
-        "from": "assets/",
-        "to": "assets/"
-      }
-    ],
     "mac": {
       "category": "public.app-category.productivity",
       "target": [
@@ -45,10 +38,7 @@
             "arm64"
           ]
         }
-      ],
-      "icon": "assets/icons/mac/icon.icns",
-      "hardenedRuntime": true,
-      "entitlements": "assets/entitlements.mac.plist"
+      ]
     },
     "win": {
       "target": [
@@ -66,7 +56,6 @@
           ]
         }
       ],
-      "icon": "assets/icons/win/icon.ico",
       "requestedExecutionLevel": "asInvoker"
     },
     "linux": {
@@ -84,7 +73,6 @@
           ]
         }
       ],
-      "icon": "assets/icons/png/",
       "category": "Office"
     },
     "nsis": {
@@ -96,8 +84,9 @@
   },
   "keywords": [],
   "author": "",
-  "license": "Apache-2.0",
-  "description": "",
+  "license": "UNLICENSED",
+  "private": true,
+  "description": "Windows-first Electron overlay for clinical encounter capture, paired to a CasePanel server.",
   "devDependencies": {
     "@types/color": "^4.2.0",
     "@types/diff": "^6.0.0",

@@ -1,268 +1,116 @@
-# [Sponsored by Recall AI - API for desktop recording](https://docs.recall.ai/docs/desktop-sdk?utm_source=github&utm_medium=sponsorship&utm_campaign=prat011-free-cluely)
-If you’re looking for a hosted desktop recording API, consider checking out [Recall.ai](https://docs.recall.ai/docs/desktop-sdk?utm_source=github&utm_medium=sponsorship&utm_campaign=prat011-free-cluely), an API that records Zoom, Google Meet, Microsoft Teams, in-person meetings, and more.
+# CasePanel Overlay
 
-# Cluely
+A Windows-first Electron overlay that captures clinical encounters from your
+screen and ships them to a paired CasePanel server for chart-data extraction.
 
-[Cluely](https://cluely.com) - The invisible desktop assistant that provides real-time insights, answers, and support during meetings, interviews, presentations, and professional conversations.
+> **Proprietary.** This repository is proprietary CasePanel software. It
+> includes Apache-2.0 material derived from
+> [`Prat011/free-cluely`](https://github.com/Prat011/free-cluely); see
+> [`NOTICE`](NOTICE) and [`LICENSE`](LICENSE).
 
+The overlay is intentionally narrow in scope: it is a **data-collection
+client**, not a synthesis tool. It takes screenshots, uploads them to a fresh
+workspace on your CasePanel server, asks the server to extract chart data,
+saves the result, and hands you a link to open the workspace in CasePanel.
 
-## 🚀 Quick Start Guide
+## How it works
 
-### Prerequisites
-- Make sure you have Node.js installed on your computer
-- Git installed on your computer  
-- **Either** a Gemini API key (get it from [Google AI Studio](https://makersuite.google.com/app/apikey))
-- **Or** Ollama installed locally for private LLM usage (recommended for privacy)
-
-### Installation Steps
-
-1. Clone the repository:
-```bash
-git clone [repository-url]
-cd free-cluely
+```
+[ Ctrl+H screenshot ]  ->  [ patient + CC ]  ->  [ Ctrl+Enter submit ]
+       |                                                  |
+       v                                                  v
+  local PNG queue                    POST /workspaces  ->  upload PNGs
+                                                                |
+                                                                v
+                                                    POST /extract-screenshots
+                                                                |
+                                                                v
+                                                       POST /chart-data
+                                                                |
+                                                                v
+                                                  "Open in CasePanel ->"
 ```
 
-2. Install dependencies:
-```bash
-# If you encounter Sharp/Python build errors, use this:
-SHARP_IGNORE_GLOBAL_LIBVIPS=1 npm install --ignore-scripts
-npm rebuild sharp
+A fresh workspace is created per submit. There is no workspace selection UI
+in the overlay.
 
-# Or for normal installation:
+## Install
+
+Download `CasePanel Setup <version>.exe` from a release artifact and run it.
+On first launch the overlay is hidden; press `Ctrl+Shift+Space` to center it
+on screen.
+
+The first time you open Settings, paste your CasePanel server URL (for
+example `https://casepanel.example.com`), click **Pair**, and enter the
+six-digit pairing PIN your CasePanel server shows you. The pairing token is
+encrypted on disk via Electron's `safeStorage` and persisted in
+`electron-store`.
+
+There are no API keys. There is no Gemini, Ollama, or local OCR. All vision
+work runs server-side at the paired CasePanel.
+
+## Hotkeys
+
+All hotkeys are global — they work whether or not the overlay window has
+focus.
+
+| Hotkey | Action |
+| --- | --- |
+| `Ctrl+H` | Take a screenshot and add it to the batch |
+| `Ctrl+Enter` | Open the submit-confirm modal for the current batch |
+| `Esc` | Abort an in-flight submit, clear the batch, return to the queue |
+| `Ctrl+B` | Toggle overlay visibility |
+| `Ctrl+Shift+Space` | Center the overlay window on screen |
+| `Ctrl+Left` / `Right` / `Up` / `Down` | Move the overlay window |
+| `Ctrl+Q` | Quit |
+
+## Local development
+
+Requires Node.js (tested on 20+) and npm.
+
+```powershell
+git clone <this-repo>
+cd free-cluely
 npm install
 ```
 
-3. Set up environment variables:
-   - Create a file named `.env` in the root folder
-   
-   **For Gemini (Cloud AI):**
-   ```env
-   GEMINI_API_KEY=your_api_key_here
-   ```
-   
-   **For Ollama (Local/Private AI):**
-   ```env
-   USE_OLLAMA=true
-   OLLAMA_MODEL=llama3.2
-   OLLAMA_URL=http://localhost:11434
-   ```
-   
-   - Save the file
+The repo ships with a zero-dependency mock CasePanel backend for local
+development. Run it in one terminal and the overlay in another:
 
-### Running the App
+```powershell
+# terminal 1
+npm run mock-backend
 
-#### Method 1: Development Mode (Recommended for first run)
-1. Start the development server:
-```bash
+# terminal 2
 npm start
 ```
 
-This command automatically:
-- Starts the Vite dev server on port 5180
-- Waits for the server to be ready
-- Launches the Electron app
+The mock listens on `http://localhost:7777` and accepts pairing PIN `12345`.
+In the overlay, set the endpoint to `http://localhost:7777` and pair with
+that PIN. Submits will exercise the full workspace -> upload ->
+extract-screenshots -> chart-data flow against fake responses.
 
-#### Method 2: Production Build
-```bash
+## Build
+
+```powershell
 npm run dist
 ```
-The built app will be in the `release` folder.
 
-## 🤖 AI Provider Options
+Produces an NSIS installer under `release/` (e.g.
+`release/CasePanel Setup 1.0.0.exe`). Branded icons are not yet included;
+electron-builder uses the default Electron icon for now.
 
-### Ollama (Recommended for Privacy)
-**Pros:**
-- 100% private - data never leaves your computer
-- No API costs
-- Works offline
-- Supports many models: llama3.2, codellama, mistral, etc.
+## Third-party attribution
 
-**Setup:**
-1. Install Ollama from [ollama.ai](https://ollama.ai)
-2. Pull a model: `ollama pull llama3.2`
-3. Set environment variables as shown above
+This project includes Apache-2.0 material derived from
+[`Prat011/free-cluely`](https://github.com/Prat011/free-cluely). The Apache
+License 2.0 text covering that material is preserved in
+[`LICENSE`](LICENSE); see [`NOTICE`](NOTICE) for the upstream commit
+reference and attribution.
 
-### Google Gemini
-**Pros:**
-- Latest AI technology
-- Fastest responses
-- Best accuracy for complex tasks
+## License
 
-**Cons:**
-- Requires API key and internet
-- Data sent to Google servers
-- Usage costs apply
+This project is proprietary. All rights reserved.
 
-### ⚠️ Important Notes
-
-1. **Closing the App**: 
-   - Press `Cmd + Q` (Mac) or `Ctrl + Q` (Windows/Linux) to quit
-   - Or use Activity Monitor/Task Manager to close `Interview Coder`
-   - The X button currently doesn't work (known issue)
-
-2. **If the app doesn't start**:
-   - Make sure no other app is using port 5180
-   - Try killing existing processes:
-     ```bash
-     # Find processes using port 5180
-     lsof -i :5180
-     # Kill them (replace [PID] with the process ID)
-     kill [PID]
-     ```
-   - For Ollama users: Make sure Ollama is running (`ollama serve`)
-
-3. **Keyboard Shortcuts**:
-   - `Cmd/Ctrl + B`: Toggle window visibility
-   - `Cmd/Ctrl + H`: Take screenshot
-   - 'Cmd/Enter': Get solution
-   - `Cmd/Ctrl + Arrow Keys`: Move window
-
-## 🔧 Troubleshooting
-
-### Windows Issues Fixed 
-- **UI not loading**: Port mismatch resolved
-- **Electron crashes**: Improved error handling  
-- **Build failures**: Production config updated
-- **Window focus problems**: Platform-specific fixes applied
-
-### Ubuntu/Linux Issues Fixed 
-- **Window interaction**: Fixed focusable settings
-- **Installation confusion**: Clear setup instructions
-- **Missing dependencies**: All requirements documented
-
-### Common Solutions
-
-#### Sharp/Python Build Errors
-If you see `gyp ERR! find Python` or Sharp build errors:
-```bash
-# Solution 1: Use prebuilt binaries
-rm -rf node_modules package-lock.json
-SHARP_IGNORE_GLOBAL_LIBVIPS=1 npm install --ignore-scripts
-npm rebuild sharp
-
-# Solution 2: Or install Python (if you prefer building from source)
-brew install python3  # macOS
-# Then run: npm install
-```
-
-#### General Installation Issues
-If you see other errors:
-1. Delete the `node_modules` folder
-2. Delete `package-lock.json` 
-3. Run `npm install` again
-4. Try running with `npm start`
-
-### Platform-Specific Notes
-- **Windows**: App now works on Windows 10/11
-- **Ubuntu/Linux**: Tested on Ubuntu 20.04+ and most Linux distros  
-- **macOS**: Native support with proper window management
-
-## Key Features
-
-### **Invisible AI Assistant**
-- Translucent, always-on-top window that's barely noticeable
-- Hide/show instantly with global hotkeys
-- Works seamlessly across all applications
-
-### **Smart Screenshot Analysis** 
-- Take screenshots of any content with `Cmd/Ctrl + H`
-- AI analyzes images, documents, presentations, or problems
-- Get instant explanations, answers, and solutions
-
-### **Audio Intelligence**
-- Process audio files and recordings
-- Real-time transcription and analysis
-- Perfect for meeting notes and content review
-
-### **Contextual Chat**
-- Chat with AI about anything you see on screen
-- Maintains conversation context
-- Ask follow-up questions for deeper insights
-
-### **Privacy-First Design**
-- **Local AI Option**: Use Ollama for 100% private processing
-- **Cloud Option**: Google Gemini for maximum performance
-- Screenshots auto-deleted after processing
-- No data tracking or storage
-
-### **Cross-Platform Support**
-- **Windows 10/11** - Full support with native performance
-- **Ubuntu/Linux** - Optimized for all major distributions  
-- **macOS** - Native window management and shortcuts
-
-## Use Cases
-
-### **Academic & Learning**
-```
-✓ Live presentation support during classes
-✓ Quick research during online exams  
-✓ Language translation and explanations
-✓ Math and science problem solving
-```
-
-### **Professional Meetings**
-```
-✓ Sales call preparation and objection handling
-✓ Technical interview coaching
-✓ Client presentation support
-✓ Real-time fact-checking and data lookup
-```
-
-### **Development & Tech**
-```
-✓ Debug error messages instantly
-✓ Code explanation and optimization
-✓ Documentation and API references
-✓ Algorithm and architecture guidance
-```
-
-## Why Choose Free Cluely?
-
-| Feature | Free Cluely | Commercial Alternatives |
-|---------|-------------|------------------------|
-| **Cost** | 100% Free | $29-99/month |
-| **Privacy** | Local AI Option | Cloud-only |
-| **Open Source** | Full transparency | Closed source |
-| **Customization** | Fully customizable | Limited options |
-| **Data Control** | You own your data | Third-party servers |
-| **Offline Mode** | Yes (with Ollama) | No |
-
-## Technical Details
-
-### **AI Models Supported**
-- **Gemini 2.0 Flash** - Latest Google AI with vision capabilities
-- **Llama 3.2** - Meta's advanced local model via Ollama
-- **CodeLlama** - Specialized coding assistance
-- **Mistral** - Lightweight, fast responses
-- **Custom Models** - Any Ollama-compatible model
-
-### **System Requirements**
-```bash
-Minimum:  4GB RAM, Dual-core CPU, 2GB storage
-Recommended: 8GB+ RAM, Quad-core CPU, 5GB+ storage
-Optimal: 16GB+ RAM for local AI models
-```
-
-## 🤝 Contributing
-
-This project welcomes contributions! While I have limited time for active maintenance, I'll review and merge quality PRs.
-
-**Ways to contribute:**
-- 🐛 Bug fixes and stability improvements
-- ✨ New features and AI model integrations  
-- 📚 Documentation and tutorial improvements
-- 🌍 Translations and internationalization
-- 🎨 UI/UX enhancements
-
-For commercial integrations or custom development, reach out on [Twitter](https://x.com/prathitjoshi_)
-
-## 📄 License
-
-ISC License - Free for personal and commercial use.
-
----
-
-**⭐ Star this repo if Free Cluely helps you succeed in meetings, interviews, or presentations!**
-
-### 🏷️ Tags
-`ai-assistant` `meeting-notes` `interview-helper` `presentation-support` `ollama` `gemini-ai` `electron-app` `cross-platform` `privacy-focused` `open-source` `local-ai` `screenshot-analysis` `academic-helper` `sales-assistant` `coding-companion`
+The Apache-2.0 third-party material described in [`NOTICE`](NOTICE) remains
+under its original terms.

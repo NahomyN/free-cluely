@@ -1,0 +1,23 @@
+CasePanel Overlay
+Copyright 2025-2026 the CasePanel team. All rights reserved.
+
+This project is proprietary. No license is granted to copy, modify, or
+redistribute the source in this repository except as required by the
+licenses of the third-party components listed below.
+
+================================================================================
+
+Third-party components
+
+This project includes software derived from free-cluely
+(https://github.com/Prat011/free-cluely), which is licensed under the
+Apache License, Version 2.0. The fork was based on upstream commit
+712ddb3474af22886cd47786f7bb0f0a5bf526df.
+
+The Apache License, Version 2.0 text — applicable to the upstream-derived
+material — is preserved in the LICENSE file at the root of this repository,
+as required by §4(a) of that license.
+
+Original work: free-cluely
+Copyright (c) 2025 Prathit Joshi and the free-cluely contributors
+Licensed under the Apache License, Version 2.0
