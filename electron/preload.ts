@@ -56,6 +56,7 @@ interface ElectronAPI {
       [key: string]: unknown
     }) => void
   ) => () => void
+  onSubmitShortcut: (callback: () => void) => () => void
 
   invoke: (channel: string, ...args: any[]) => Promise<any>
 }
@@ -205,6 +206,13 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.on("submit-progress", subscription)
     return () => {
       ipcRenderer.removeListener("submit-progress", subscription)
+    }
+  },
+  onSubmitShortcut: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on("submit-shortcut", subscription)
+    return () => {
+      ipcRenderer.removeListener("submit-shortcut", subscription)
     }
   },
 

@@ -20,11 +20,9 @@ const ScreenshotQueue: React.FC<ScreenshotQueueProps> = ({
     return <></>
   }
 
-  const displayScreenshots = screenshots.slice(0, 5)
-
   return (
-    <div className="grid grid-cols-5 gap-4">
-      {displayScreenshots.map((screenshot, index) => (
+    <div className="flex overflow-x-auto gap-2 pb-2">
+      {screenshots.map((screenshot, index) => (
         <ScreenshotItem
           key={screenshot.path}
           isLoading={isLoading}

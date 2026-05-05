@@ -1,5 +1,5 @@
 import { globalShortcut, app } from "electron"
-import { AppState } from "./main" // Adjust the import path if necessary
+import { AppState } from "./main"
 
 export class ShortcutsHelper {
   private appState: AppState
@@ -9,84 +9,56 @@ export class ShortcutsHelper {
   }
 
   public registerGlobalShortcuts(): void {
-    // Add global shortcut to show/center window
     globalShortcut.register("CommandOrControl+Shift+Space", () => {
-      console.log("Show/Center window shortcut pressed...")
       this.appState.centerAndShowWindow()
     })
 
+    // Add screenshot to batch
     globalShortcut.register("CommandOrControl+H", async () => {
       const mainWindow = this.appState.getMainWindow()
-      if (mainWindow) {
-        console.log("Taking screenshot...")
-        try {
-          const screenshotPath = await this.appState.takeScreenshot()
-          const preview = await this.appState.getImagePreview(screenshotPath)
-          mainWindow.webContents.send("screenshot-taken", {
-            path: screenshotPath,
-            preview
-          })
-        } catch (error) {
-          console.error("Error capturing screenshot:", error)
-        }
+      if (!mainWindow) return
+      try {
+        const screenshotPath = await this.appState.takeScreenshot()
+        const preview = await this.appState.getImagePreview(screenshotPath)
+        mainWindow.webContents.send("screenshot-taken", {
+          path: screenshotPath,
+          preview,
+        })
+      } catch (error) {
+        console.error("Error capturing screenshot:", error)
       }
     })
 
-    globalShortcut.register("CommandOrControl+Enter", async () => {
-      await this.appState.processingHelper.processScreenshots()
+    // Submit batch — fires the renderer's confirm-modal flow
+    globalShortcut.register("CommandOrControl+Enter", () => {
+      const mainWindow = this.appState.getMainWindow()
+      mainWindow?.webContents.send("submit-shortcut")
     })
 
-    globalShortcut.register("CommandOrControl+R", () => {
-      console.log(
-        "Command + R pressed. Canceling requests and resetting queues..."
-      )
-
-      // Cancel ongoing API requests
+    // Esc: abort in-flight submission + clear batch + return to queue
+    globalShortcut.register("Escape", () => {
       this.appState.processingHelper.cancelOngoingRequests()
-
-      // Clear both screenshot queues
       this.appState.clearQueues()
-
-      console.log("Cleared queues.")
-
-      // Update the view state to 'queue'
       this.appState.setView("queue")
-
-      // Notify renderer process to switch view to 'queue'
       const mainWindow = this.appState.getMainWindow()
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send("reset-view")
       }
     })
 
-    // New shortcuts for moving the window
-    globalShortcut.register("CommandOrControl+Left", () => {
-      console.log("Command/Ctrl + Left pressed. Moving window left.")
-      this.appState.moveWindowLeft()
-    })
+    // Window movement
+    globalShortcut.register("CommandOrControl+Left", () => this.appState.moveWindowLeft())
+    globalShortcut.register("CommandOrControl+Right", () => this.appState.moveWindowRight())
+    globalShortcut.register("CommandOrControl+Down", () => this.appState.moveWindowDown())
+    globalShortcut.register("CommandOrControl+Up", () => this.appState.moveWindowUp())
 
-    globalShortcut.register("CommandOrControl+Right", () => {
-      console.log("Command/Ctrl + Right pressed. Moving window right.")
-      this.appState.moveWindowRight()
-    })
-    globalShortcut.register("CommandOrControl+Down", () => {
-      console.log("Command/Ctrl + down pressed. Moving window down.")
-      this.appState.moveWindowDown()
-    })
-    globalShortcut.register("CommandOrControl+Up", () => {
-      console.log("Command/Ctrl + Up pressed. Moving window Up.")
-      this.appState.moveWindowUp()
-    })
-
+    // Toggle visibility
     globalShortcut.register("CommandOrControl+B", () => {
       this.appState.toggleMainWindow()
-      // If window exists and we're showing it, bring it to front
       const mainWindow = this.appState.getMainWindow()
       if (mainWindow && !this.appState.isVisible()) {
-        // Force the window to the front on macOS
         if (process.platform === "darwin") {
           mainWindow.setAlwaysOnTop(true, "normal")
-          // Reset alwaysOnTop after a brief delay
           setTimeout(() => {
             if (mainWindow && !mainWindow.isDestroyed()) {
               mainWindow.setAlwaysOnTop(true, "floating")
@@ -96,7 +68,11 @@ export class ShortcutsHelper {
       }
     })
 
-    // Unregister shortcuts when quitting
+    // Quit
+    globalShortcut.register("CommandOrControl+Q", () => {
+      app.quit()
+    })
+
     app.on("will-quit", () => {
       globalShortcut.unregisterAll()
     })

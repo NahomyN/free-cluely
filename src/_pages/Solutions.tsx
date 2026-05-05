@@ -1,186 +1,154 @@
 // Solutions.tsx
 //
-// Phase 1.5: gutted coding-interview UI. Phase 3.4 rebuilds this as the
-// CasePanel submission status pane.
+// Submission status pane: listens to onSubmitProgress and renders the current
+// stage. On 'done', shows an "Open in CasePanel" deep link.
 
-import React, { useState, useEffect, useRef } from "react"
-import { useQuery, useQueryClient } from "react-query"
-
-import ScreenshotQueue from "../components/Queue/ScreenshotQueue"
-import {
-  Toast,
-  ToastDescription,
-  ToastMessage,
-  ToastTitle,
-  ToastVariant
-} from "../components/ui/toast"
-import { ProblemStatementData } from "../types/solutions"
-
-export const ContentSection = ({
-  title,
-  content,
-  isLoading
-}: {
-  title: string
-  content: React.ReactNode
-  isLoading: boolean
-}) => (
-  <div className="space-y-2">
-    <h2 className="text-[13px] font-medium text-white tracking-wide">
-      {title}
-    </h2>
-    {isLoading ? (
-      <div className="mt-4 flex">
-        <p className="text-xs bg-gradient-to-r from-gray-300 via-gray-100 to-gray-300 bg-clip-text text-transparent animate-pulse">
-          Extracting case data...
-        </p>
-      </div>
-    ) : (
-      <div className="text-[13px] leading-[1.4] text-gray-100 max-w-[600px]">
-        {content}
-      </div>
-    )}
-  </div>
-)
+import React, { useEffect, useRef, useState } from "react"
+import type { SubmitProgress } from "../types/casepanel"
 
 interface SolutionsProps {
   setView: React.Dispatch<React.SetStateAction<"queue" | "solutions" | "debug">>
 }
 
+interface UploadProgress {
+  current: number
+  total: number
+}
+
 const Solutions: React.FC<SolutionsProps> = ({ setView }) => {
-  const queryClient = useQueryClient()
   const contentRef = useRef<HTMLDivElement>(null)
 
-  const [problemStatementData, setProblemStatementData] =
-    useState<ProblemStatementData | null>(null)
-  const [solutionData, setSolutionData] = useState<string | null>(null)
-
-  const [toastOpen, setToastOpen] = useState(false)
-  const [toastMessage, setToastMessage] = useState<ToastMessage>({
-    title: "",
-    description: "",
-    variant: "neutral"
-  })
-
-  const [isTooltipVisible, setIsTooltipVisible] = useState(false)
-  const [tooltipHeight, setTooltipHeight] = useState(0)
-
-  const { data: extraScreenshots = [], refetch } = useQuery<Array<{ path: string; preview: string }>, Error>(
-    ["extras"],
-    async () => {
-      try {
-        const existing = await window.electronAPI.getScreenshots()
-        return existing
-      } catch (error) {
-        console.error("Error loading extra screenshots:", error)
-        return []
-      }
-    },
-    { staleTime: Infinity, cacheTime: Infinity }
-  )
-
-  const showToast = (
-    title: string,
-    description: string,
-    variant: ToastVariant
-  ) => {
-    setToastMessage({ title, description, variant })
-    setToastOpen(true)
-  }
-
-  const handleDeleteExtraScreenshot = async (index: number) => {
-    const screenshotToDelete = extraScreenshots[index]
-    try {
-      const response = await window.electronAPI.deleteScreenshot(screenshotToDelete.path)
-      if (response.success) {
-        refetch()
-      } else {
-        console.error("Failed to delete extra screenshot:", response.error)
-      }
-    } catch (error) {
-      console.error("Error deleting extra screenshot:", error)
-    }
-  }
+  const [stage, setStage] = useState<SubmitProgress["stage"]>("creating-workspace")
+  const [upload, setUpload] = useState<UploadProgress>({ current: 0, total: 0 })
+  const [extractedChars, setExtractedChars] = useState(0)
+  const [extractedFailed, setExtractedFailed] = useState(0)
+  const [workspaceUrl, setWorkspaceUrl] = useState<string | null>(null)
+  const [workspaceId, setWorkspaceId] = useState<string | null>(null)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   useEffect(() => {
     const updateDimensions = () => {
       if (contentRef.current) {
-        let contentHeight = contentRef.current.scrollHeight
-        const contentWidth = contentRef.current.scrollWidth
-        if (isTooltipVisible) {
-          contentHeight += tooltipHeight
-        }
         window.electronAPI.updateContentDimensions({
-          width: contentWidth,
-          height: contentHeight
+          width: contentRef.current.scrollWidth,
+          height: contentRef.current.scrollHeight,
         })
       }
     }
 
     const resizeObserver = new ResizeObserver(updateDimensions)
-    if (contentRef.current) {
-      resizeObserver.observe(contentRef.current)
-    }
+    if (contentRef.current) resizeObserver.observe(contentRef.current)
     updateDimensions()
 
-    const cleanupFunctions = [
-      window.electronAPI.onScreenshotTaken(() => refetch()),
-      window.electronAPI.onResetView(() => {
-        queryClient.removeQueries(["solution"])
-      }),
-      window.electronAPI.onSolutionStart(() => {
-        setSolutionData(null)
-      }),
-      window.electronAPI.onSolutionError(() => {
-        showToast("Submission Failed", "There was an error submitting the batch.", "error")
-        setView("queue")
-      }),
-      window.electronAPI.onProcessingNoScreenshots(() => {
-        showToast("No Screenshots", "There are no screenshots in the batch.", "neutral")
-      })
-    ]
+    const off = window.electronAPI.onSubmitProgress((event: SubmitProgress) => {
+      setStage(event.stage)
+      switch (event.stage) {
+        case "uploading":
+        case "uploaded":
+          setUpload({ current: event.current, total: event.total })
+          break
+        case "extracted":
+          setExtractedChars(event.chars)
+          setExtractedFailed(event.failed)
+          break
+        case "done":
+          setWorkspaceUrl(event.workspaceUrl)
+          setWorkspaceId(event.workspaceId)
+          break
+        case "error":
+          setErrorMessage(event.message)
+          break
+      }
+    })
 
     return () => {
       resizeObserver.disconnect()
-      cleanupFunctions.forEach((cleanup) => cleanup())
+      off()
     }
-  }, [isTooltipVisible, tooltipHeight])
+  }, [])
+
+  const handleOpenWorkspace = () => {
+    if (workspaceUrl) {
+      // Open in default browser via shell
+      window.open(workspaceUrl, "_blank")
+    }
+  }
+
+  const handleNewBatch = () => {
+    setStage("creating-workspace")
+    setUpload({ current: 0, total: 0 })
+    setExtractedChars(0)
+    setExtractedFailed(0)
+    setWorkspaceUrl(null)
+    setWorkspaceId(null)
+    setErrorMessage(null)
+    setView("queue")
+  }
+
+  const stageLabel = (s: SubmitProgress["stage"]) => {
+    switch (s) {
+      case "creating-workspace": return "Creating workspace…"
+      case "workspace-created": return "Workspace ready"
+      case "uploading": return `Uploading screenshot ${upload.current} / ${upload.total}…`
+      case "uploaded": return `Uploaded ${upload.current} / ${upload.total}`
+      case "extracting": return "Running vision extract…"
+      case "extracted": return `Extracted ${extractedChars.toLocaleString()} chars${extractedFailed > 0 ? ` (${extractedFailed} failed)` : ""}`
+      case "saving-chart-data": return "Saving chart data…"
+      case "done": return "Submitted"
+      case "error": return `Error: ${errorMessage}`
+      default: return s
+    }
+  }
+
+  const isError = stage === "error"
+  const isDone = stage === "done"
+  const isInProgress = !isError && !isDone
 
   return (
-    <div ref={contentRef} className="relative space-y-3 px-4 py-3">
-      <Toast
-        open={toastOpen}
-        onOpenChange={setToastOpen}
-        variant={toastMessage.variant}
-        duration={3000}
+    <div ref={contentRef} className="p-4 flex flex-col gap-3 text-white max-w-md">
+      <h2 className="text-lg font-semibold">Submission</h2>
+
+      <div
+        className={`px-3 py-2 rounded text-sm ${
+          isError
+            ? "bg-red-900/40 border border-red-700"
+            : isDone
+            ? "bg-green-900/40 border border-green-700"
+            : "bg-white/5 border border-white/10"
+        }`}
       >
-        <ToastTitle>{toastMessage.title}</ToastTitle>
-        <ToastDescription>{toastMessage.description}</ToastDescription>
-      </Toast>
-
-      <div className="bg-transparent w-fit">
-        <div className="pb-3">
-          <div className="space-y-3 w-fit">
-            <ScreenshotQueue
-              isLoading={false}
-              screenshots={extraScreenshots}
-              onDeleteScreenshot={handleDeleteExtraScreenshot}
-            />
-          </div>
+        <div className="flex items-center gap-2">
+          {isInProgress && (
+            <span className="inline-block w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
+          )}
+          {isDone && <span className="text-green-400">✓</span>}
+          {isError && <span className="text-red-400">✗</span>}
+          <span>{stageLabel(stage)}</span>
         </div>
       </div>
 
-      <div className="w-full text-sm text-black bg-black/60 rounded-md">
-        <div className="rounded-lg overflow-hidden">
-          <div className="px-4 py-3 space-y-4 max-w-full">
-            <ContentSection
-              title="Submission"
-              content={solutionData ?? "Synthesizing..."}
-              isLoading={!solutionData}
-            />
-          </div>
+      {isDone && workspaceUrl && (
+        <div className="flex flex-col gap-2">
+          <button
+            onClick={handleOpenWorkspace}
+            className="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700 text-sm"
+          >
+            Open in CasePanel →
+          </button>
+          {workspaceId && (
+            <div className="text-xs text-white/40 font-mono">{workspaceId}</div>
+          )}
         </div>
-      </div>
+      )}
+
+      {(isDone || isError) && (
+        <button
+          onClick={handleNewBatch}
+          className="px-4 py-2 bg-white/10 rounded hover:bg-white/20 text-sm"
+        >
+          Start new batch
+        </button>
+      )}
     </div>
   )
 }

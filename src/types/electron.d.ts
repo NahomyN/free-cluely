@@ -45,6 +45,7 @@ export interface ElectronAPI {
     patientLabel: string
   }) => Promise<{ ok: true }>
   onSubmitProgress: (callback: (event: SubmitProgress) => void) => () => void
+  onSubmitShortcut: (callback: () => void) => () => void
 
   invoke: (channel: string, ...args: any[]) => Promise<any>
 }
