@@ -50,25 +50,10 @@ export class ProcessingHelper {
         return
       }
 
-      // Check if last screenshot is an audio file
       const allPaths = this.appState.getScreenshotHelper().getScreenshotQueue();
       const lastPath = allPaths[allPaths.length - 1];
-      if (lastPath.endsWith('.mp3') || lastPath.endsWith('.wav')) {
-        mainWindow.webContents.send(this.appState.PROCESSING_EVENTS.INITIAL_START);
-        this.appState.setView('solutions');
-        try {
-          const audioResult = await this.llmHelper.analyzeAudioFile(lastPath);
-          mainWindow.webContents.send(this.appState.PROCESSING_EVENTS.PROBLEM_EXTRACTED, audioResult);
-          this.appState.setProblemInfo({ problem_statement: audioResult.text, input_format: {}, output_format: {}, constraints: [], test_cases: [] });
-          return;
-        } catch (err: any) {
-          console.error('Audio processing error:', err);
-          mainWindow.webContents.send(this.appState.PROCESSING_EVENTS.INITIAL_SOLUTION_ERROR, err.message);
-          return;
-        }
-      }
 
-      // NEW: Handle screenshot as plain text (like audio)
+      // NEW: Handle screenshot as plain text
       mainWindow.webContents.send(this.appState.PROCESSING_EVENTS.INITIAL_START)
       this.appState.setView("solutions")
       this.currentProcessingAbortController = new AbortController()
@@ -152,16 +137,6 @@ export class ProcessingHelper {
     }
 
     this.appState.setHasDebugged(false)
-  }
-
-  public async processAudioBase64(data: string, mimeType: string) {
-    // Directly use LLMHelper to analyze inline base64 audio
-    return this.llmHelper.analyzeAudioFromBase64(data, mimeType);
-  }
-
-  // Add audio file processing method
-  public async processAudioFile(filePath: string) {
-    return this.llmHelper.analyzeAudioFile(filePath);
   }
 
   public getLLMHelper() {

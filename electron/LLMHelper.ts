@@ -194,45 +194,6 @@ export class LLMHelper {
     }
   }
 
-  public async analyzeAudioFile(audioPath: string) {
-    try {
-      const audioData = await fs.promises.readFile(audioPath);
-      const audioPart = {
-        inlineData: {
-          data: audioData.toString("base64"),
-          mimeType: "audio/mp3"
-        }
-      };
-      const prompt = `${this.systemPrompt}\n\nDescribe this audio clip in a short, concise answer. In addition to your main answer, suggest several possible actions or responses the user could take next based on the audio. Do not return a structured JSON object, just answer naturally as you would to a user.`;
-      const result = await this.model.generateContent([prompt, audioPart]);
-      const response = await result.response;
-      const text = response.text();
-      return { text, timestamp: Date.now() };
-    } catch (error) {
-      console.error("Error analyzing audio file:", error);
-      throw error;
-    }
-  }
-
-  public async analyzeAudioFromBase64(data: string, mimeType: string) {
-    try {
-      const audioPart = {
-        inlineData: {
-          data,
-          mimeType
-        }
-      };
-      const prompt = `${this.systemPrompt}\n\nDescribe this audio clip in a short, concise answer. In addition to your main answer, suggest several possible actions or responses the user could take next based on the audio. Do not return a structured JSON object, just answer naturally as you would to a user and be concise.`;
-      const result = await this.model.generateContent([prompt, audioPart]);
-      const response = await result.response;
-      const text = response.text();
-      return { text, timestamp: Date.now() };
-    } catch (error) {
-      console.error("Error analyzing audio from base64:", error);
-      throw error;
-    }
-  }
-
   public async analyzeImageFile(imagePath: string) {
     try {
       const imageData = await fs.promises.readFile(imagePath);
