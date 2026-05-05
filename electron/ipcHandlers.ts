@@ -70,26 +70,14 @@ export function initializeIpcHandlers(appState: AppState): void {
     }
   })
 
-  // IPC handler for analyzing image from file path
-  ipcMain.handle("analyze-image-file", async (event, path: string) => {
-    try {
-      const result = await appState.processingHelper.getLLMHelper().analyzeImageFile(path)
-      return result
-    } catch (error: any) {
-      console.error("Error in analyze-image-file handler:", error)
-      throw error
-    }
+  // TODO Phase 2: replace with CasePanel-backed handlers
+  ipcMain.handle("analyze-image-file", async () => {
+    throw new Error("analyze-image-file: not implemented (Phase 2)")
   })
 
-  ipcMain.handle("gemini-chat", async (event, message: string) => {
-    try {
-      const result = await appState.processingHelper.getLLMHelper().chatWithGemini(message);
-      return result;
-    } catch (error: any) {
-      console.error("Error in gemini-chat handler:", error);
-      throw error;
-    }
-  });
+  ipcMain.handle("gemini-chat", async () => {
+    throw new Error("gemini-chat: not implemented (Phase 2)")
+  })
 
   ipcMain.handle("quit-app", () => {
     app.quit()

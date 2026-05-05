@@ -1,30 +1,20 @@
 // ProcessingHelper.ts
+//
+// Phase 1.3: gutted Gemini wiring. The CasePanelClient that replaces this
+// pipeline lands in Phase 2 (will be wired against the CasePanel REST API).
 
 import { AppState } from "./main"
-import { LLMHelper } from "./LLMHelper"
 import dotenv from "dotenv"
 
 dotenv.config()
 
-const isDev = process.env.NODE_ENV === "development"
-const isDevTest = process.env.IS_DEV_TEST === "true"
-const MOCK_API_WAIT_TIME = Number(process.env.MOCK_API_WAIT_TIME) || 500
-
 export class ProcessingHelper {
   private appState: AppState
-  private llmHelper: LLMHelper
   private currentProcessingAbortController: AbortController | null = null
   private currentExtraProcessingAbortController: AbortController | null = null
 
   constructor(appState: AppState) {
     this.appState = appState
-
-    const apiKey = process.env.GEMINI_API_KEY
-    if (!apiKey) {
-      throw new Error("GEMINI_API_KEY not found in environment variables.")
-    }
-    console.log("[ProcessingHelper] Initializing with Gemini")
-    this.llmHelper = new LLMHelper(apiKey)
   }
 
   public async processScreenshots(): Promise<void> {
@@ -40,17 +30,14 @@ export class ProcessingHelper {
         return
       }
 
-      const allPaths = this.appState.getScreenshotHelper().getScreenshotQueue();
-      const lastPath = allPaths[allPaths.length - 1];
-
-      // NEW: Handle screenshot as plain text
+      // TODO Phase 2: route to CasePanelClient
       mainWindow.webContents.send(this.appState.PROCESSING_EVENTS.INITIAL_START)
       this.appState.setView("solutions")
       this.currentProcessingAbortController = new AbortController()
       try {
-        const imageResult = await this.llmHelper.analyzeImageFile(lastPath);
+        // TODO Phase 2: route to CasePanelClient
         const problemInfo = {
-          problem_statement: imageResult.text,
+          problem_statement: "(stub — Phase 2 will replace this)",
           input_format: { description: "Generated from screenshot", parameters: [] as any[] },
           output_format: { description: "Generated from screenshot", type: "string", subtype: "text" },
           complexity: { time: "N/A", space: "N/A" },
@@ -68,7 +55,6 @@ export class ProcessingHelper {
       }
       return;
     } else {
-      // Debug mode
       const extraScreenshotQueue = this.appState.getScreenshotHelper().getExtraScreenshotQueue()
       if (extraScreenshotQueue.length === 0) {
         console.log("No extra screenshots to process")
@@ -80,29 +66,17 @@ export class ProcessingHelper {
       this.currentExtraProcessingAbortController = new AbortController()
 
       try {
-        // Get problem info and current solution
         const problemInfo = this.appState.getProblemInfo()
         if (!problemInfo) {
           throw new Error("No problem info available")
         }
 
-        // Get current solution from state
-        const currentSolution = await this.llmHelper.generateSolution(problemInfo)
-        const currentCode = currentSolution.solution.code
-
-        // Debug the solution using vision model
-        const debugResult = await this.llmHelper.debugSolutionWithImages(
-          problemInfo,
-          currentCode,
-          extraScreenshotQueue
-        )
-
+        // TODO Phase 2: route to CasePanelClient
         this.appState.setHasDebugged(true)
         mainWindow.webContents.send(
           this.appState.PROCESSING_EVENTS.DEBUG_SUCCESS,
-          debugResult
+          { solution: { code: "(stub)" } }
         )
-
       } catch (error: any) {
         console.error("Debug processing error:", error)
         mainWindow.webContents.send(
@@ -127,9 +101,5 @@ export class ProcessingHelper {
     }
 
     this.appState.setHasDebugged(false)
-  }
-
-  public getLLMHelper() {
-    return this.llmHelper;
   }
 }
