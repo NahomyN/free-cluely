@@ -19,7 +19,7 @@ export class WindowHelper {
   // Initialize with explicit number type and 0 value
   private screenWidth: number = 0
   private screenHeight: number = 0
-  private step: number = 0
+  private step: number = 50
   private currentX: number = 0
   private currentY: number = 0
 
@@ -208,7 +208,9 @@ export class WindowHelper {
       })
     }
 
-    this.mainWindow.showInactive()
+    this.mainWindow.show()
+    this.mainWindow.focus()
+    this.mainWindow.setAlwaysOnTop(true)
 
     this.isWindowVisible = true
   }
