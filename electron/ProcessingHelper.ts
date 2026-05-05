@@ -1,105 +1,64 @@
 // ProcessingHelper.ts
 //
-// Phase 1.3: gutted Gemini wiring. The CasePanelClient that replaces this
-// pipeline lands in Phase 2 (will be wired against the CasePanel REST API).
+// Orchestrates the screenshot batch → CasePanel pipeline.
 
 import { AppState } from "./main"
-import dotenv from "dotenv"
+import { CasePanelClient } from "./CasePanelClient"
 
-dotenv.config()
+interface SubmitArgs {
+  chiefComplaint: string
+  patientLabel: string
+}
 
 export class ProcessingHelper {
   private appState: AppState
-  private currentProcessingAbortController: AbortController | null = null
-  private currentExtraProcessingAbortController: AbortController | null = null
+  private casePanel: CasePanelClient
 
   constructor(appState: AppState) {
     this.appState = appState
+    this.casePanel = new CasePanelClient()
   }
 
-  public async processScreenshots(): Promise<void> {
+  getCasePanelClient(): CasePanelClient {
+    return this.casePanel
+  }
+
+  async submitBatch(args: SubmitArgs): Promise<void> {
     const mainWindow = this.appState.getMainWindow()
     if (!mainWindow) return
 
-    const view = this.appState.getView()
+    const screenshotQueue = this.appState.getScreenshotHelper().getScreenshotQueue()
+    if (screenshotQueue.length === 0) {
+      mainWindow.webContents.send("submit-progress", {
+        stage: "error",
+        message: "No screenshots in batch.",
+        recoverable: false,
+      })
+      return
+    }
 
-    if (view === "queue") {
-      const screenshotQueue = this.appState.getScreenshotHelper().getScreenshotQueue()
-      if (screenshotQueue.length === 0) {
-        mainWindow.webContents.send(this.appState.PROCESSING_EVENTS.NO_SCREENSHOTS)
-        return
-      }
+    this.appState.setView("solutions")
 
-      // TODO Phase 2: route to CasePanelClient
-      mainWindow.webContents.send(this.appState.PROCESSING_EVENTS.INITIAL_START)
-      this.appState.setView("solutions")
-      this.currentProcessingAbortController = new AbortController()
-      try {
-        // TODO Phase 2: route to CasePanelClient
-        const problemInfo = {
-          problem_statement: "(stub — Phase 2 will replace this)",
-          input_format: { description: "Generated from screenshot", parameters: [] as any[] },
-          output_format: { description: "Generated from screenshot", type: "string", subtype: "text" },
-          complexity: { time: "N/A", space: "N/A" },
-          test_cases: [] as any[],
-          validation_type: "manual",
-          difficulty: "custom"
-        };
-        mainWindow.webContents.send(this.appState.PROCESSING_EVENTS.PROBLEM_EXTRACTED, problemInfo);
-        this.appState.setProblemInfo(problemInfo);
-      } catch (error: any) {
-        console.error("Image processing error:", error)
-        mainWindow.webContents.send(this.appState.PROCESSING_EVENTS.INITIAL_SOLUTION_ERROR, error.message)
-      } finally {
-        this.currentProcessingAbortController = null
-      }
-      return;
-    } else {
-      const extraScreenshotQueue = this.appState.getScreenshotHelper().getExtraScreenshotQueue()
-      if (extraScreenshotQueue.length === 0) {
-        console.log("No extra screenshots to process")
-        mainWindow.webContents.send(this.appState.PROCESSING_EVENTS.NO_SCREENSHOTS)
-        return
-      }
-
-      mainWindow.webContents.send(this.appState.PROCESSING_EVENTS.DEBUG_START)
-      this.currentExtraProcessingAbortController = new AbortController()
-
-      try {
-        const problemInfo = this.appState.getProblemInfo()
-        if (!problemInfo) {
-          throw new Error("No problem info available")
-        }
-
-        // TODO Phase 2: route to CasePanelClient
-        this.appState.setHasDebugged(true)
-        mainWindow.webContents.send(
-          this.appState.PROCESSING_EVENTS.DEBUG_SUCCESS,
-          { solution: { code: "(stub)" } }
-        )
-      } catch (error: any) {
-        console.error("Debug processing error:", error)
-        mainWindow.webContents.send(
-          this.appState.PROCESSING_EVENTS.DEBUG_ERROR,
-          error.message
-        )
-      } finally {
-        this.currentExtraProcessingAbortController = null
+    for await (const event of this.casePanel.submitBatch({
+      chiefComplaint: args.chiefComplaint,
+      patientLabel: args.patientLabel,
+      screenshotPaths: screenshotQueue,
+    })) {
+      mainWindow.webContents.send("submit-progress", event)
+      if (event.stage === "done") {
+        // Clear the local screenshot queue so the next patient starts clean.
+        this.appState.clearQueues()
       }
     }
   }
 
-  public cancelOngoingRequests(): void {
-    if (this.currentProcessingAbortController) {
-      this.currentProcessingAbortController.abort()
-      this.currentProcessingAbortController = null
-    }
+  cancelOngoingRequests(): void {
+    this.casePanel.abort()
+  }
 
-    if (this.currentExtraProcessingAbortController) {
-      this.currentExtraProcessingAbortController.abort()
-      this.currentExtraProcessingAbortController = null
-    }
-
-    this.appState.setHasDebugged(false)
+  // Legacy no-op; kept until AppState's PROCESSING_EVENTS-based callers are
+  // rewritten in Phase 3. This shim preserves the existing API surface.
+  async processScreenshots(): Promise<void> {
+    return this.submitBatch({ chiefComplaint: "", patientLabel: "" })
   }
 }

@@ -30,8 +30,32 @@ interface ElectronAPI {
   moveWindowRight: () => Promise<void>
   moveWindowUp: () => Promise<void>
   moveWindowDown: () => Promise<void>
-  analyzeImageFile: (path: string) => Promise<void>
   quitApp: () => Promise<void>
+
+  // CasePanel client
+  getCasePanelConfig: () => Promise<{
+    endpoint: string
+    hasToken: boolean
+    user: { id: string; email: string; display_name: string } | null
+  }>
+  setCasePanelEndpoint: (url: string) => Promise<{ ok: true }>
+  casePanelPair: (
+    pin: string
+  ) => Promise<
+    | { ok: true; user: { id: string; email: string; display_name: string } }
+    | { ok: false; error: string }
+  >
+  casePanelUnpair: () => Promise<{ ok: true }>
+  submitBatch: (args: {
+    chiefComplaint: string
+    patientLabel: string
+  }) => Promise<{ ok: true }>
+  onSubmitProgress: (
+    callback: (event: {
+      stage: string
+      [key: string]: unknown
+    }) => void
+  ) => () => void
 
   invoke: (channel: string, ...args: any[]) => Promise<any>
 }
@@ -166,8 +190,23 @@ contextBridge.exposeInMainWorld("electronAPI", {
   moveWindowRight: () => ipcRenderer.invoke("move-window-right"),
   moveWindowUp: () => ipcRenderer.invoke("move-window-up"),
   moveWindowDown: () => ipcRenderer.invoke("move-window-down"),
-  analyzeImageFile: (path: string) => ipcRenderer.invoke("analyze-image-file", path),
   quitApp: () => ipcRenderer.invoke("quit-app"),
+
+  // CasePanel client
+  getCasePanelConfig: () => ipcRenderer.invoke("get-casepanel-config"),
+  setCasePanelEndpoint: (url: string) =>
+    ipcRenderer.invoke("set-casepanel-endpoint", url),
+  casePanelPair: (pin: string) => ipcRenderer.invoke("casepanel-pair", pin),
+  casePanelUnpair: () => ipcRenderer.invoke("casepanel-unpair"),
+  submitBatch: (args: { chiefComplaint: string; patientLabel: string }) =>
+    ipcRenderer.invoke("submit-batch", args),
+  onSubmitProgress: (callback: (event: any) => void) => {
+    const subscription = (_: any, event: any) => callback(event)
+    ipcRenderer.on("submit-progress", subscription)
+    return () => {
+      ipcRenderer.removeListener("submit-progress", subscription)
+    }
+  },
 
   invoke: (channel: string, ...args: any[]) => ipcRenderer.invoke(channel, ...args)
 } as ElectronAPI)

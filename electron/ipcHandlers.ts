@@ -70,14 +70,42 @@ export function initializeIpcHandlers(appState: AppState): void {
     }
   })
 
-  // TODO Phase 2: replace with CasePanel-backed handlers
-  ipcMain.handle("analyze-image-file", async () => {
-    throw new Error("analyze-image-file: not implemented (Phase 2)")
+  // CasePanel client config
+  ipcMain.handle("get-casepanel-config", async () => {
+    const client = appState.processingHelper.getCasePanelClient()
+    return {
+      endpoint: client.getEndpoint(),
+      hasToken: client.hasToken(),
+      user: client.getUser(),
+    }
   })
 
-  ipcMain.handle("gemini-chat", async () => {
-    throw new Error("gemini-chat: not implemented (Phase 2)")
+  ipcMain.handle("set-casepanel-endpoint", async (_event, url: string) => {
+    appState.processingHelper.getCasePanelClient().setEndpoint(url)
+    return { ok: true }
   })
+
+  ipcMain.handle("casepanel-pair", async (_event, pin: string) => {
+    try {
+      const result = await appState.processingHelper.getCasePanelClient().pair(pin)
+      return { ok: true, user: result.user }
+    } catch (e: any) {
+      return { ok: false, error: e?.message ?? "Pairing failed" }
+    }
+  })
+
+  ipcMain.handle("casepanel-unpair", async () => {
+    appState.processingHelper.getCasePanelClient().clearAuth()
+    return { ok: true }
+  })
+
+  ipcMain.handle(
+    "submit-batch",
+    async (_event, args: { chiefComplaint: string; patientLabel: string }) => {
+      await appState.processingHelper.submitBatch(args)
+      return { ok: true }
+    }
+  )
 
   ipcMain.handle("quit-app", () => {
     app.quit()

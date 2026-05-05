@@ -1,3 +1,5 @@
+import type { SubmitProgress } from "./casepanel"
+
 export interface ElectronAPI {
   updateContentDimensions: (dimensions: {
     width: number
@@ -23,6 +25,27 @@ export interface ElectronAPI {
   moveWindowUp: () => Promise<void>
   moveWindowDown: () => Promise<void>
   quitApp: () => Promise<void>
+
+  // CasePanel client
+  getCasePanelConfig: () => Promise<{
+    endpoint: string
+    hasToken: boolean
+    user: { id: string; email: string; display_name: string } | null
+  }>
+  setCasePanelEndpoint: (url: string) => Promise<{ ok: true }>
+  casePanelPair: (
+    pin: string
+  ) => Promise<
+    | { ok: true; user: { id: string; email: string; display_name: string } }
+    | { ok: false; error: string }
+  >
+  casePanelUnpair: () => Promise<{ ok: true }>
+  submitBatch: (args: {
+    chiefComplaint: string
+    patientLabel: string
+  }) => Promise<{ ok: true }>
+  onSubmitProgress: (callback: (event: SubmitProgress) => void) => () => void
+
   invoke: (channel: string, ...args: any[]) => Promise<any>
 }
 
@@ -30,4 +53,4 @@ declare global {
   interface Window {
     electronAPI: ElectronAPI
   }
-} 
+}
