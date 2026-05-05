@@ -1,5 +1,5 @@
 {
-  "name": "interview-coder",
+  "name": "casepanel-overlay",
   "version": "1.0.0",
   "main": "./dist-electron/main.js",
   "scripts": {
@@ -16,8 +16,8 @@
     "dist": "npm run app:build"
   },
   "build": {
-    "appId": "com.electron.meeting-notes",
-    "productName": "Meeting Notes Coder",
+    "appId": "com.casepanel.overlay",
+    "productName": "CasePanel",
     "files": [
       "dist/**/*",
       "dist-electron/**/*",
@@ -91,18 +91,11 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false
-    },
-    "publish": [
-      {
-        "provider": "github",
-        "owner": "ibttf",
-        "repo": "interview-coder-frontend"
-      }
-    ]
+    }
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "Apache-2.0",
   "description": "",
   "devDependencies": {
     "@types/color": "^4.2.0",
@@ -111,7 +104,6 @@
     "@types/node": "^22.9.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
-    "@types/react-syntax-highlighter": "^15.5.13",
     "@types/screenshot-desktop": "^1.12.3",
     "@types/uuid": "^9.0.8",
     "@typescript-eslint/eslint-plugin": "^8.14.0",
@@ -146,7 +138,6 @@
     "react-dom": "^18.3.1",
     "react-icons": "^5.3.0",
     "react-query": "^3.39.3",
-    "react-syntax-highlighter": "^15.6.1",
     "screenshot-desktop": "^1.15.0",
     "tailwind-merge": "^2.5.4",
     "uuid": "^11.0.3"
