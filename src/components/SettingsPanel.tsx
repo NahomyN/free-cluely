@@ -98,7 +98,7 @@ export function SettingsPanel({ onClose }: Props) {
         ) : (
           <div className="flex flex-col gap-2">
             <p className="text-xs text-white/60">
-              Open CasePanel web → Settings → "Pair desktop overlay" → enter the
+              Open CasePanel web -&gt; Settings -&gt; "Pair desktop overlay" -&gt; enter the
               5-digit code below.
             </p>
             <div className="flex gap-2">

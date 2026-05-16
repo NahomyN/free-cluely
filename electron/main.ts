@@ -17,34 +17,6 @@ export class AppState {
   // View management
   private view: "queue" | "solutions" = "queue"
 
-  private problemInfo: {
-    problem_statement: string
-    input_format: Record<string, any>
-    output_format: Record<string, any>
-    constraints: Array<Record<string, any>>
-    test_cases: Array<Record<string, any>>
-  } | null = null // Allow null
-
-  private hasDebugged: boolean = false
-
-  // Processing events
-  public readonly PROCESSING_EVENTS = {
-    //global states
-    UNAUTHORIZED: "procesing-unauthorized",
-    NO_SCREENSHOTS: "processing-no-screenshots",
-
-    //states for generating the initial solution
-    INITIAL_START: "initial-start",
-    PROBLEM_EXTRACTED: "problem-extracted",
-    SOLUTION_SUCCESS: "solution-success",
-    INITIAL_SOLUTION_ERROR: "solution-error",
-
-    //states for processing the debugging
-    DEBUG_START: "debug-start",
-    DEBUG_SUCCESS: "debug-success",
-    DEBUG_ERROR: "debug-error"
-  } as const
-
   constructor() {
     // Initialize WindowHelper with this
     this.windowHelper = new WindowHelper(this)
@@ -88,14 +60,6 @@ export class AppState {
     return this.screenshotHelper
   }
 
-  public getProblemInfo(): any {
-    return this.problemInfo
-  }
-
-  public setProblemInfo(problemInfo: any): void {
-    this.problemInfo = problemInfo
-  }
-
   public getScreenshotQueue(): string[] {
     return this.screenshotHelper.getScreenshotQueue()
   }
@@ -134,9 +98,6 @@ export class AppState {
   public clearQueues(): void {
     this.screenshotHelper.clearQueues()
 
-    // Clear problem info
-    this.problemInfo = null
-
     // Reset view to initial state
     this.setView("queue")
   }
@@ -145,9 +106,14 @@ export class AppState {
   public async takeScreenshot(): Promise<string> {
     if (!this.getMainWindow()) throw new Error("No main window available")
 
+    const wasVisible = this.isVisible()
     const screenshotPath = await this.screenshotHelper.takeScreenshot(
-      () => this.hideMainWindow(),
-      () => this.showMainWindow()
+      () => {
+        if (wasVisible) this.hideMainWindow()
+      },
+      () => {
+        if (wasVisible) this.showMainWindow()
+      }
     )
 
     return screenshotPath
@@ -215,7 +181,7 @@ export class AppState {
         type: 'separator'
       },
       {
-        label: 'Take Screenshot (Cmd+H)',
+        label: 'Take Screenshot (Ctrl+H)',
         click: async () => {
           try {
             const screenshotPath = await this.takeScreenshot()
@@ -256,14 +222,6 @@ export class AppState {
     this.tray.on('double-click', () => {
       this.centerAndShowWindow()
     })
-  }
-
-  public setHasDebugged(value: boolean): void {
-    this.hasDebugged = value
-  }
-
-  public getHasDebugged(): boolean {
-    return this.hasDebugged
   }
 }
 

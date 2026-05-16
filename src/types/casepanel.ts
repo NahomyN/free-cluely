@@ -32,7 +32,7 @@ export interface ExtractResponse {
   files_failed: Array<{ file_id: string; reason: string }>
 }
 
-// Submit-batch progress events. Streamed from main → renderer over the
+// Submit-batch progress events. Streamed from main to renderer over the
 // 'submit-progress' IPC channel.
 export type SubmitProgress =
   | { stage: 'creating-workspace' }

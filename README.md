@@ -51,7 +51,7 @@ work runs server-side at the paired CasePanel.
 
 ## Hotkeys
 
-All hotkeys are global — they work whether or not the overlay window has
+All hotkeys are global - they work whether or not the overlay window has
 focus.
 
 | Hotkey | Action |
@@ -99,6 +99,21 @@ npm run dist
 Produces an NSIS installer under `release/` (e.g.
 `release/CasePanel Setup 1.0.0.exe`). Branded icons are not yet included;
 electron-builder uses the default Electron icon for now.
+
+## Release signing
+
+Windows signing is configured through electron-builder. Do not commit signing
+certificates or passwords. Provide them in the release environment:
+
+```powershell
+$env:CSC_LINK="C:\path\to\casepanel-code-signing.pfx"
+$env:CSC_KEY_PASSWORD="<pfx password>"
+npm run dist
+```
+
+`WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD` may be used instead for Windows-only
+release jobs. If these variables are absent, electron-builder will still build
+unsigned local artifacts.
 
 ## Third-party attribution
 

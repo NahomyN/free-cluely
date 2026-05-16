@@ -13,29 +13,30 @@ export class ShortcutsHelper {
       this.appState.centerAndShowWindow()
     })
 
-    // Add screenshot to batch
     globalShortcut.register("CommandOrControl+H", async () => {
       const mainWindow = this.appState.getMainWindow()
-      if (!mainWindow) return
+      if (!mainWindow) {
+        console.warn("Cannot capture screenshot: no main window.")
+        return
+      }
+
       try {
         const screenshotPath = await this.appState.takeScreenshot()
         const preview = await this.appState.getImagePreview(screenshotPath)
         mainWindow.webContents.send("screenshot-taken", {
           path: screenshotPath,
-          preview,
+          preview
         })
       } catch (error) {
         console.error("Error capturing screenshot:", error)
       }
     })
 
-    // Submit batch — fires the renderer's confirm-modal flow
     globalShortcut.register("CommandOrControl+Enter", () => {
       const mainWindow = this.appState.getMainWindow()
       mainWindow?.webContents.send("submit-shortcut")
     })
 
-    // Esc: abort in-flight submission + clear batch + return to queue
     globalShortcut.register("Escape", () => {
       this.appState.processingHelper.cancelOngoingRequests()
       this.appState.clearQueues()
@@ -46,13 +47,19 @@ export class ShortcutsHelper {
       }
     })
 
-    // Window movement
-    globalShortcut.register("CommandOrControl+Left", () => this.appState.moveWindowLeft())
-    globalShortcut.register("CommandOrControl+Right", () => this.appState.moveWindowRight())
-    globalShortcut.register("CommandOrControl+Down", () => this.appState.moveWindowDown())
-    globalShortcut.register("CommandOrControl+Up", () => this.appState.moveWindowUp())
+    globalShortcut.register("CommandOrControl+Left", () =>
+      this.appState.moveWindowLeft()
+    )
+    globalShortcut.register("CommandOrControl+Right", () =>
+      this.appState.moveWindowRight()
+    )
+    globalShortcut.register("CommandOrControl+Down", () =>
+      this.appState.moveWindowDown()
+    )
+    globalShortcut.register("CommandOrControl+Up", () =>
+      this.appState.moveWindowUp()
+    )
 
-    // Toggle visibility
     globalShortcut.register("CommandOrControl+B", () => {
       this.appState.toggleMainWindow()
       const mainWindow = this.appState.getMainWindow()
@@ -68,7 +75,6 @@ export class ShortcutsHelper {
       }
     })
 
-    // Quit
     globalShortcut.register("CommandOrControl+Q", () => {
       app.quit()
     })

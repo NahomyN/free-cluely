@@ -11,9 +11,10 @@ import {
 import QueueCommands from "../components/Queue/QueueCommands"
 import { SubmitConfirmModal } from "../components/SubmitConfirmModal"
 import { SettingsPanel } from "../components/SettingsPanel"
+import type { AppView } from "../App"
 
 interface QueueProps {
-  setView: React.Dispatch<React.SetStateAction<"queue" | "solutions" | "debug">>
+  setView: React.Dispatch<React.SetStateAction<AppView>>
 }
 
 const Queue: React.FC<QueueProps> = ({ setView }) => {
@@ -24,8 +25,6 @@ const Queue: React.FC<QueueProps> = ({ setView }) => {
     variant: "neutral",
   })
 
-  const [isTooltipVisible, setIsTooltipVisible] = useState(false)
-  const [tooltipHeight, setTooltipHeight] = useState(0)
   const contentRef = useRef<HTMLDivElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
 
@@ -87,12 +86,9 @@ const Queue: React.FC<QueueProps> = ({ setView }) => {
   useEffect(() => {
     const updateDimensions = () => {
       if (contentRef.current) {
-        let contentHeight = contentRef.current.scrollHeight
-        const contentWidth = contentRef.current.scrollWidth
-        if (isTooltipVisible) contentHeight += tooltipHeight
         window.electronAPI.updateContentDimensions({
-          width: contentWidth,
-          height: contentHeight,
+          width: contentRef.current.scrollWidth,
+          height: contentRef.current.scrollHeight,
         })
       }
     }
@@ -107,12 +103,6 @@ const Queue: React.FC<QueueProps> = ({ setView }) => {
         refetch()
         setPatientLabel("")
         setChiefComplaint("")
-      }),
-      window.electronAPI.onSolutionError((error: string) => {
-        showToast("Submission Failed", error || "Unknown error", "error")
-      }),
-      window.electronAPI.onProcessingNoScreenshots(() => {
-        showToast("No Screenshots", "Add screenshots before submitting.", "neutral")
       }),
       window.electronAPI.onSubmitShortcut(() => {
         if (
@@ -135,12 +125,7 @@ const Queue: React.FC<QueueProps> = ({ setView }) => {
       resizeObserver.disconnect()
       cleanupFunctions.forEach((cleanup) => cleanup())
     }
-  }, [isTooltipVisible, tooltipHeight])
-
-  const handleTooltipVisibilityChange = (visible: boolean, height: number) => {
-    setIsTooltipVisible(visible)
-    setTooltipHeight(height)
-  }
+  }, [])
 
   const handleSubmit = () => setConfirmOpen(true)
 
@@ -174,8 +159,6 @@ const Queue: React.FC<QueueProps> = ({ setView }) => {
           <div className="w-fit">
             <QueueCommands
               screenshots={screenshots}
-              onTooltipVisibilityChange={handleTooltipVisibilityChange}
-              onChatToggle={() => {}}
               onSettingsToggle={() => setIsSettingsOpen((v) => !v)}
             />
           </div>

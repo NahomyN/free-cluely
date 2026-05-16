@@ -5,9 +5,10 @@
 
 import React, { useEffect, useRef, useState } from "react"
 import type { SubmitProgress } from "../types/casepanel"
+import type { AppView } from "../App"
 
 interface SolutionsProps {
-  setView: React.Dispatch<React.SetStateAction<"queue" | "solutions" | "debug">>
+  setView: React.Dispatch<React.SetStateAction<AppView>>
 }
 
 interface UploadProgress {
@@ -87,13 +88,13 @@ const Solutions: React.FC<SolutionsProps> = ({ setView }) => {
 
   const stageLabel = (s: SubmitProgress["stage"]) => {
     switch (s) {
-      case "creating-workspace": return "Creating workspace…"
+      case "creating-workspace": return "Creating workspace..."
       case "workspace-created": return "Workspace ready"
-      case "uploading": return `Uploading screenshot ${upload.current} / ${upload.total}…`
+      case "uploading": return `Uploading screenshot ${upload.current} / ${upload.total}...`
       case "uploaded": return `Uploaded ${upload.current} / ${upload.total}`
-      case "extracting": return "Running vision extract…"
+      case "extracting": return "Running vision extract..."
       case "extracted": return `Extracted ${extractedChars.toLocaleString()} chars${extractedFailed > 0 ? ` (${extractedFailed} failed)` : ""}`
-      case "saving-chart-data": return "Saving chart data…"
+      case "saving-chart-data": return "Saving chart data..."
       case "done": return "Submitted"
       case "error": return `Error: ${errorMessage}`
       default: return s
@@ -121,8 +122,8 @@ const Solutions: React.FC<SolutionsProps> = ({ setView }) => {
           {isInProgress && (
             <span className="inline-block w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
           )}
-          {isDone && <span className="text-green-400">✓</span>}
-          {isError && <span className="text-red-400">✗</span>}
+          {isDone && <span className="text-green-400">OK</span>}
+          {isError && <span className="text-red-400">!</span>}
           <span>{stageLabel(stage)}</span>
         </div>
       </div>
@@ -133,7 +134,7 @@ const Solutions: React.FC<SolutionsProps> = ({ setView }) => {
             onClick={handleOpenWorkspace}
             className="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700 text-sm"
           >
-            Open in CasePanel →
+            Open in CasePanel -&gt;
           </button>
           {workspaceId && (
             <div className="text-xs text-white/40 font-mono">{workspaceId}</div>

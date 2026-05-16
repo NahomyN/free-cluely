@@ -6,7 +6,7 @@
 // Pair with PIN: 12345 (always valid in mock mode)
 // Endpoint to set in the overlay: http://localhost:7777
 //
-// Deliberately uses Node http with no dependencies — keeps install lean.
+// Deliberately uses Node http with no dependencies; keeps install lean.
 
 const http = require("http")
 const crypto = require("crypto")
@@ -20,7 +20,7 @@ const MOCK_USER = {
   display_name: "Mock User",
 }
 
-// In-memory state — workspace_id → { display_name, files: [...], chart_text }
+// In-memory state: workspace_id -> { display_name, files: [...], chart_text }
 const workspaces = new Map()
 let workspaceSeq = 1
 let fileSeq = 1
@@ -51,7 +51,7 @@ async function readJsonBody(req) {
 
 async function readMultipartFile(req) {
   // Trivially extract the first uploaded file's filename + length. We don't
-  // actually need to parse the bytes — the mock just records that an upload
+  // actually need to parse the bytes; the mock just records that an upload
   // happened.
   const contentType = req.headers["content-type"] || ""
   const boundaryMatch = contentType.match(/boundary=(.+)$/)
@@ -73,7 +73,7 @@ async function readMultipartFile(req) {
 function checkAuth(req, res) {
   const auth = req.headers.authorization
   if (auth !== `Bearer ${MOCK_TOKEN}`) {
-    sendError(res, 401, "Unauthorized — pair with PIN 12345 first.")
+    sendError(res, 401, "Unauthorized - pair with PIN 12345 first.")
     return false
   }
   return true
@@ -95,7 +95,7 @@ const server = http.createServer(async (req, res) => {
   const method = req.method || "GET"
   console.log(`[mock] ${method} ${url}`)
 
-  // Pairing exchange — no auth required
+  // Pairing exchange: no auth required
   if (method === "POST" && url === "/api/v1/pairing/exchange") {
     const body = await readJsonBody(req)
     if (body === null) return sendError(res, 400, "Invalid JSON")
@@ -112,7 +112,7 @@ const server = http.createServer(async (req, res) => {
     })
   }
 
-  // Pairing generate — auth required, but the mock accepts anything since the
+  // Pairing generate: auth required, but the mock accepts anything since the
   // overlay never calls this (it's called by the web UI). Still implement it
   // for completeness.
   if (method === "POST" && url === "/api/v1/pairing/generate") {

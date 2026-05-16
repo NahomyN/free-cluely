@@ -1,6 +1,6 @@
 // ProcessingHelper.ts
 //
-// Orchestrates the screenshot batch → CasePanel pipeline.
+// Orchestrates the screenshot batch to CasePanel pipeline.
 
 import { AppState } from "./main"
 import { CasePanelClient } from "./CasePanelClient"
@@ -54,11 +54,5 @@ export class ProcessingHelper {
 
   cancelOngoingRequests(): void {
     this.casePanel.abort()
-  }
-
-  // Legacy no-op; kept until AppState's PROCESSING_EVENTS-based callers are
-  // rewritten in Phase 3. This shim preserves the existing API surface.
-  async processScreenshots(): Promise<void> {
-    return this.submitBatch({ chiefComplaint: "", patientLabel: "" })
   }
 }

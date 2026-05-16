@@ -1,4 +1,4 @@
-// CasePanelClient — talks to the CasePanel backend per CASEPANEL_BACKEND_SPEC.md.
+// CasePanelClient talks to the CasePanel backend per CASEPANEL_BACKEND_SPEC.md.
 //
 // Responsibilities:
 //   - Persist endpoint URL (plaintext) and overlay token (encrypted via safeStorage)
