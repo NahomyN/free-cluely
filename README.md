@@ -136,6 +136,17 @@ unsigned local artifacts.
 The GitHub Actions workflow `.github/workflows/release-windows.yml` uses the
 same variables from repository secrets and uploads the Windows artifacts.
 
+For no-cost trusted handoff to a small number of known machines, use the
+self-signed dev certificate flow in
+[`docs/free-dev-signing.md`](docs/free-dev-signing.md):
+
+```powershell
+npm run signing:dev-cert
+npm run signing:trust-dev-cert
+npm run dist:dev-signed
+npm run release:handoff
+```
+
 ## Third-party attribution
 
 This project includes Apache-2.0 material derived from

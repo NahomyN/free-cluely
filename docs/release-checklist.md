@@ -29,6 +29,18 @@ release environment:
 payload supported by electron-builder. The certificate publisher should match
 `Aclera-AI`.
 
+For a no-cost handoff to a known tester, use the self-signed dev flow:
+
+```powershell
+npm run signing:dev-cert
+npm run signing:trust-dev-cert
+npm run dist:dev-signed
+npm run release:handoff
+```
+
+That creates `release/handoff/` with the installer, public certificate, and
+trust/install launcher. Do not use this path for public distribution.
+
 ## Artifacts
 
 Expected Windows outputs under `release/`:
