@@ -5,43 +5,48 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"]
+        sans: [
+          "Cascadia Mono",
+          "Cascadia Code",
+          "ui-monospace",
+          "SFMono-Regular",
+          "Segoe UI Mono",
+          "Consolas",
+          "monospace"
+        ],
+        mono: [
+          "Cascadia Mono",
+          "Cascadia Code",
+          "ui-monospace",
+          "SFMono-Regular",
+          "Consolas",
+          "monospace"
+        ]
+      },
+      colors: {
+        accent: {
+          DEFAULT: "rgb(122 230 197)",
+          soft: "rgba(122, 230, 197, 0.12)"
+        },
+        danger: "rgb(240 148 148)"
       },
       animation: {
         in: "in 0.2s ease-out",
         out: "out 0.2s ease-in",
-        pulse: "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
-        shimmer: "shimmer 2s linear infinite",
-        "text-gradient-wave": "textGradientWave 2s infinite ease-in-out"
+        pulse: "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite"
       },
       keyframes: {
-        textGradientWave: {
-          "0%": { backgroundPosition: "0% 50%" },
-          "100%": { backgroundPosition: "200% 50%" }
-        },
-        shimmer: {
-          "0%": {
-            backgroundPosition: "200% 0"
-          },
-          "100%": {
-            backgroundPosition: "-200% 0"
-          }
-        },
         in: {
-          "0%": { transform: "translateY(100%)", opacity: 0 },
+          "0%": { transform: "translateY(8px)", opacity: 0 },
           "100%": { transform: "translateY(0)", opacity: 1 }
         },
         out: {
           "0%": { transform: "translateY(0)", opacity: 1 },
-          "100%": { transform: "translateY(100%)", opacity: 0 }
+          "100%": { transform: "translateY(8px)", opacity: 0 }
         },
         pulse: {
-          "0%, 100%": {
-            opacity: 1
-          },
-          "50%": {
-            opacity: 0.5
-          }
+          "0%, 100%": { opacity: 1 },
+          "50%": { opacity: 0.5 }
         }
       }
     }

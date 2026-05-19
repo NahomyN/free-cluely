@@ -23,7 +23,9 @@ export function initializeIpcHandlers(appState: AppState): void {
       const preview = await appState.getImagePreview(screenshotPath)
       return { path: screenshotPath, preview }
     } catch (error) {
-      console.error("Error taking screenshot:", error)
+      if ((error as Error)?.message !== AppState.CAPTURE_IN_PROGRESS) {
+        console.error("Error taking screenshot:", error)
+      }
       throw error
     }
   })

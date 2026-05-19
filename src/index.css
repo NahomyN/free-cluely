@@ -2,152 +2,392 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Liquid Glass Effect Base */
-.liquid-glass {
-  background: rgba(255, 255, 255, 0.25);
-  backdrop-filter: blur(16px) saturate(180%) brightness(120%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%) brightness(120%);
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-radius: 1rem;
-  box-shadow: 
-    0 8px 32px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.1);
-  position: relative;
-  overflow: hidden;
+/*
+  Ephemeral Clinical HUD
+  ----------------------
+  A near-invisible dark-glass shard that materialises over the desktop.
+  Monospace voice, near-black translucency, one restrained vital-sign accent,
+  hairline borders. "Almost transparent, within reason": surfaces are barely
+  there, but text and the silhouette stay legible on any wallpaper.
+
+  Colour vars are space-separated channels and are ALWAYS consumed with the
+  modern rgb(var(--x) / <alpha>) syntax — never rgba(var(--x), a), which is
+  invalid for space-separated channels.
+*/
+
+:root {
+  --hud-ink: 236 239 241; /* primary text */
+  --hud-line: 255 255 255; /* hairlines */
+  --accent: 122 230 197; /* mint — vital-sign green/cyan */
+  --danger: 240 148 148;
+  --hud-radius: 16px;
+  --hud-radius-sm: 10px;
 }
 
-/* Enhanced liquid glass with shimmer effect */
-.liquid-glass::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.1),
-    transparent
-  );
-  animation: shimmer 3s ease-in-out infinite;
-  pointer-events: none;
+html,
+body,
+#root {
+  background: transparent !important;
 }
 
-@keyframes shimmer {
+body {
+  margin: 0;
+  overflow: hidden; /* window height is content-driven; never scroll the OS frame */
+  color: rgb(var(--hud-ink));
+  font-family: "Cascadia Mono", "Cascadia Code", ui-monospace,
+    "SFMono-Regular", "Segoe UI Mono", "Consolas", monospace;
+  font-feature-settings: "ss01", "calt";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  user-select: none;
+  cursor: default;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* ---- Entrance: the overlay rises and resolves out of nothing ---- */
+@keyframes hud-rise {
   0% {
-    left: -100%;
-  }
-  50% {
-    left: 100%;
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+    filter: blur(6px);
   }
   100% {
-    left: 100%;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
   }
 }
 
-/* Fallback for browsers without backdrop-filter support */
-@supports not (backdrop-filter: blur()) {
-  .liquid-glass {
-    background: rgba(255, 255, 255, 0.5);
-    border: 2px solid rgba(255, 255, 255, 0.6);
-  }
-}
-
-/* Add a subtle outline to ensure visibility */
-.liquid-glass:before {
-  outline: 1px solid rgba(255, 255, 255, 0.1);
-  outline-offset: -1px;
-}
-
-.draggable-area {
-  -webkit-app-region: drag;
-  height: 32px;
-  width: 100%;
-  background: transparent;
-  cursor: move;
+/* ---- The shell: outer ephemeral glass ---- */
+.hud-shell {
   position: relative;
-  z-index: 1000;
-  border-radius: 1rem 1rem 0 0;
-}
-
-/* Make sure buttons and interactive elements are not draggable */
-button, input, select, textarea, .interactive {
-  -webkit-app-region: no-drag;
-}
-
-/* Override for the liquid glass bar - make it draggable */
-.liquid-glass.draggable-area {
-  -webkit-app-region: drag;
-  cursor: move;
-}
-
-/* But keep buttons inside clickable */
-.liquid-glass.draggable-area button {
-  -webkit-app-region: no-drag;
-  cursor: pointer;
-}
-
-/* Add visual feedback for draggable area */
-.draggable-area:hover {
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
-}
-
-/* Dark theme liquid glass variant */
-.liquid-glass-dark {
-  background: rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(16px) saturate(180%) brightness(80%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%) brightness(80%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 
-    0 8px 32px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.2);
-}
-
-/* Ensure content is not blurred */
-.glass-content {
-  position: relative;
-  z-index: 1;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-/* Thin bar variant of liquid glass - for command bar */
-.liquid-glass-bar {
-  background: rgba(255, 255, 255, 0.25);
-  backdrop-filter: blur(16px) saturate(180%) brightness(120%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%) brightness(120%);
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-radius: 1rem;
-  box-shadow: 
-    0 8px 32px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.1);
-  position: relative;
+  border-radius: var(--hud-radius);
+  background: linear-gradient(
+    180deg,
+    rgb(20 24 28 / 0.66) 0%,
+    rgb(9 11 13 / 0.72) 100%
+  );
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgb(var(--hud-line) / 0.08);
+  box-shadow:
+    0 24px 70px -18px rgb(0 0 0 / 0.75),
+    0 0 0 1px rgb(var(--hud-line) / 0.04),
+    inset 0 1px 0 rgb(var(--hud-line) / 0.06),
+    inset 0 0 0 1px rgb(0 0 0 / 0.3);
   overflow: hidden;
-  height: 32px !important;
-  min-height: 32px !important;
-  max-height: 32px !important;
+  animation: hud-rise 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Shimmer effect for bar variant */
-.liquid-glass-bar::before {
-  content: '';
+/* A faint accent breath along the very top edge — the only colour at rest. */
+.hud-shell::before {
+  content: "";
   position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
+  inset: 0 0 auto 0;
+  height: 1px;
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 255, 255, 0.1),
+    rgb(var(--accent) / 0.35),
     transparent
   );
-  animation: shimmer 3s ease-in-out infinite;
   pointer-events: none;
+}
+
+/* ---- Drag affordance ---- */
+.hud-rail {
+  -webkit-app-region: drag;
+  cursor: grab;
+}
+.hud-rail:active {
+  cursor: grabbing;
+}
+button,
+input,
+select,
+textarea,
+a,
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+.hud-grip {
+  display: grid;
+  grid-template-columns: repeat(2, 3px);
+  gap: 3px;
+  opacity: 0.35;
+  transition: opacity 0.18s ease;
+}
+.hud-rail:hover .hud-grip {
+  opacity: 0.7;
+}
+.hud-grip i {
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background: rgb(var(--hud-ink));
+}
+
+/* ---- Inner panel: barely-there ---- */
+.hud-panel {
+  background: rgb(var(--hud-line) / 0.035);
+  border: 1px solid rgb(var(--hud-line) / 0.07);
+  border-radius: var(--hud-radius-sm);
+}
+
+/* ---- Captions ---- */
+.hud-caption {
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(var(--hud-ink) / 0.42);
+}
+
+/* The two primary clinical fields read brighter than ambient captions —
+   they're the required inputs to submit, not chrome. */
+.hud-caption-strong {
+  color: rgb(var(--hud-ink) / 0.66);
+}
+
+/* ---- Inputs: inset underline, ignites on focus ---- */
+.hud-input {
+  width: 100%;
+  background: rgb(var(--hud-line) / 0.04);
+  border: 1px solid transparent;
+  border-bottom: 1px solid rgb(var(--hud-line) / 0.14);
+  border-radius: 8px 8px 4px 4px;
+  color: rgb(var(--hud-ink));
+  font-family: inherit;
+  font-size: 12.5px;
+  padding: 8px 10px;
+  outline: none;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+.hud-input::placeholder {
+  color: rgb(var(--hud-ink) / 0.32);
+}
+.hud-input:focus {
+  background: rgb(var(--hud-line) / 0.06);
+  border-bottom-color: rgb(var(--accent) / 0.7);
+  box-shadow:
+    0 1px 0 rgb(var(--accent) / 0.35),
+    0 6px 18px -10px rgb(var(--accent) / 0.4);
+}
+
+/* Name/MRN + chief-complaint boxes sit more present than the barely-there
+   default so the required fields don't read as disabled. Declared after
+   :focus on purpose — same specificity as .hud-input so source order lifts
+   the resting state, while .hud-input:focus (higher specificity) still owns
+   the focus glow. */
+.hud-input-solid {
+  background: rgb(var(--hud-line) / 0.08);
+  border-bottom-color: rgb(var(--hud-line) / 0.26);
+}
+.hud-input-solid::placeholder {
+  color: rgb(var(--hud-ink) / 0.4);
+}
+
+/* ---- Buttons ---- */
+.hud-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: inherit;
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  color: rgb(var(--hud-ink) / 0.78);
+  background: rgb(var(--hud-line) / 0.05);
+  border: 1px solid rgb(var(--hud-line) / 0.1);
+  border-radius: 9px;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.08s ease;
+}
+.hud-btn:hover {
+  color: rgb(var(--hud-ink));
+  background: rgb(var(--hud-line) / 0.09);
+  border-color: rgb(var(--hud-line) / 0.18);
+}
+.hud-btn:active {
+  transform: translateY(1px);
+}
+
+/* Primary: ghost that ignites mint on hover */
+.hud-btn-primary {
+  color: rgb(var(--accent) / 0.95);
+  background: rgb(var(--accent) / 0.07);
+  border-color: rgb(var(--accent) / 0.32);
+}
+.hud-btn-primary:hover {
+  color: rgb(8 12 11);
+  background: rgb(var(--accent) / 0.9);
+  border-color: rgb(var(--accent) / 0.9);
+  box-shadow: 0 10px 26px -10px rgb(var(--accent) / 0.6);
+}
+.hud-btn:disabled,
+.hud-btn-primary:disabled {
+  color: rgb(var(--hud-ink) / 0.28);
+  background: rgb(var(--hud-line) / 0.03);
+  border-color: rgb(var(--hud-line) / 0.07);
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.hud-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: rgb(var(--hud-ink) / 0.55);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+.hud-icon-btn:hover {
+  color: rgb(var(--hud-ink));
+  background: rgb(var(--hud-line) / 0.08);
+  border-color: rgb(var(--hud-line) / 0.12);
+}
+.hud-icon-btn-danger:hover {
+  color: rgb(var(--danger));
+  background: rgb(var(--danger) / 0.1);
+  border-color: rgb(var(--danger) / 0.25);
+}
+
+/* ---- Keycaps ---- */
+.hud-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 1;
+  color: rgb(var(--hud-ink) / 0.7);
+  background: rgb(var(--hud-line) / 0.06);
+  border: 1px solid rgb(var(--hud-line) / 0.12);
+  border-radius: 5px;
+  box-shadow: inset 0 -1.5px 0 rgb(0 0 0 / 0.45);
+}
+.hud-key-on {
+  color: rgb(var(--accent) / 0.95);
+  background: rgb(var(--accent) / 0.1);
+  border-color: rgb(var(--accent) / 0.3);
+}
+
+/* ---- Horizontal thumbnail strip ---- */
+.hud-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--hud-line) / 0.18) transparent;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 14px,
+    #000 calc(100% - 14px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 14px,
+    #000 calc(100% - 14px),
+    transparent
+  );
+}
+.hud-strip::-webkit-scrollbar {
+  height: 5px;
+}
+.hud-strip::-webkit-scrollbar-thumb {
+  background: rgb(var(--hud-line) / 0.18);
+  border-radius: 9999px;
+}
+.hud-strip::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Fixed-size tile. This is the hard stop on the old growth loop: a screenshot
+   can never drive layout to its intrinsic resolution again. */
+.hud-thumb {
+  position: relative;
+  flex: 0 0 auto;
+  width: 92px;
+  height: 58px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgb(var(--hud-line) / 0.12);
+  background: rgb(0 0 0 / 0.35);
+}
+.hud-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition:
+    transform 0.3s ease,
+    filter 0.3s ease;
+}
+.hud-thumb:hover img {
+  transform: scale(1.04);
+  filter: brightness(0.6);
+}
+.hud-thumb-x {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.hud-thumb:hover .hud-thumb-x {
+  opacity: 1;
+}
+
+/* Live status dot */
+@keyframes hud-blip {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+.hud-blip {
+  animation: hud-blip 1.4s ease-in-out infinite;
 }

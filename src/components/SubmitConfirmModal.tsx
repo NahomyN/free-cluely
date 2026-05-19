@@ -1,5 +1,3 @@
-import * as Dialog from "@radix-ui/react-dialog"
-
 interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -9,6 +7,9 @@ interface Props {
   onConfirm: () => void
 }
 
+// Inline confirmation panel (not a portalled overlay). The window is sized to
+// its content, so a fixed centered dialog would be clipped by the small
+// frameless window — an inline step also reads better for an ephemeral HUD.
 export function SubmitConfirmModal({
   open,
   onOpenChange,
@@ -17,49 +18,57 @@ export function SubmitConfirmModal({
   screenshotCount,
   onConfirm,
 }: Props) {
+  if (!open) return null
+
   const ready =
     Boolean(patientLabel) && Boolean(chiefComplaint) && screenshotCount > 0
 
+  const field = (label: string, value: string | number, ok: boolean) => (
+    <div className="flex items-center justify-between gap-3">
+      <span className="hud-caption">{label}</span>
+      <span
+        className={
+          ok ? "text-[12.5px] text-white/85" : "text-[12.5px] text-[rgb(240,148,148)]"
+        }
+      >
+        {ok ? value : "(missing)"}
+      </span>
+    </div>
+  )
+
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/50 z-50" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-zinc-900 text-white p-6 rounded-lg max-w-md w-full z-50 shadow-2xl">
-          <Dialog.Title className="text-lg font-semibold mb-3">
-            Confirm submission
-          </Dialog.Title>
-          <div className="space-y-3 text-sm">
-            <div>
-              <div className="text-white/60 text-xs uppercase tracking-wide">Patient</div>
-              <div>
-                {patientLabel || <span className="text-red-400">(missing)</span>}
-              </div>
-            </div>
-            <div>
-              <div className="text-white/60 text-xs uppercase tracking-wide">Chief complaint</div>
-              <div>
-                {chiefComplaint || <span className="text-red-400">(missing)</span>}
-              </div>
-            </div>
-            <div>
-              <div className="text-white/60 text-xs uppercase tracking-wide">Screenshots in batch</div>
-              <div>{screenshotCount}</div>
-            </div>
-          </div>
-          <div className="flex gap-2 mt-6 justify-end">
-            <Dialog.Close className="px-4 py-2 bg-white/10 rounded hover:bg-white/20 text-sm">
-              Cancel
-            </Dialog.Close>
-            <button
-              onClick={onConfirm}
-              disabled={!ready}
-              className="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700 disabled:bg-zinc-700 disabled:cursor-not-allowed text-sm"
-            >
-              Confirm and submit
-            </button>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <div
+      className="hud-panel p-3 flex flex-col gap-3"
+      style={{
+        borderColor: "rgba(122,230,197,0.28)",
+        background: "rgba(122,230,197,0.04)",
+      }}
+    >
+      <span className="hud-caption">Confirm submission</span>
+
+      <div className="flex flex-col gap-2">
+        {field("Patient", patientLabel, Boolean(patientLabel))}
+        {field("Chief complaint", chiefComplaint, Boolean(chiefComplaint))}
+        {field("Screenshots", screenshotCount, screenshotCount > 0)}
+      </div>
+
+      <div className="flex gap-2 justify-end">
+        <button
+          onClick={() => onOpenChange(false)}
+          className="hud-btn"
+          type="button"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={onConfirm}
+          disabled={!ready}
+          className="hud-btn hud-btn-primary"
+          type="button"
+        >
+          Confirm &amp; submit
+        </button>
+      </div>
+    </div>
   )
 }

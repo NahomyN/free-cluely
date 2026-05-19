@@ -3,7 +3,8 @@
 // Submission status pane: listens to onSubmitProgress and renders the current
 // stage. On 'done', shows an "Open in CasePanel" deep link.
 
-import React, { useEffect, useRef, useState } from "react"
+import React, { useEffect, useState } from "react"
+import { ArrowUpRight, Check, RotateCcw, AlertTriangle } from "lucide-react"
 import type { SubmitProgress } from "../types/casepanel"
 import type { AppView } from "../App"
 
@@ -17,9 +18,8 @@ interface UploadProgress {
 }
 
 const Solutions: React.FC<SolutionsProps> = ({ setView }) => {
-  const contentRef = useRef<HTMLDivElement>(null)
-
-  const [stage, setStage] = useState<SubmitProgress["stage"]>("creating-workspace")
+  const [stage, setStage] =
+    useState<SubmitProgress["stage"]>("creating-workspace")
   const [upload, setUpload] = useState<UploadProgress>({ current: 0, total: 0 })
   const [extractedChars, setExtractedChars] = useState(0)
   const [extractedFailed, setExtractedFailed] = useState(0)
@@ -27,50 +27,38 @@ const Solutions: React.FC<SolutionsProps> = ({ setView }) => {
   const [workspaceId, setWorkspaceId] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
+  // No ResizeObserver here — App.tsx is the single window-size authority.
   useEffect(() => {
-    const updateDimensions = () => {
-      if (contentRef.current) {
-        window.electronAPI.updateContentDimensions({
-          width: contentRef.current.scrollWidth,
-          height: contentRef.current.scrollHeight,
-        })
-      }
-    }
-
-    const resizeObserver = new ResizeObserver(updateDimensions)
-    if (contentRef.current) resizeObserver.observe(contentRef.current)
-    updateDimensions()
-
-    const off = window.electronAPI.onSubmitProgress((event: SubmitProgress) => {
-      setStage(event.stage)
-      switch (event.stage) {
-        case "uploading":
-        case "uploaded":
-          setUpload({ current: event.current, total: event.total })
-          break
-        case "extracted":
-          setExtractedChars(event.chars)
-          setExtractedFailed(event.failed)
-          break
-        case "done":
-          setWorkspaceUrl(event.workspaceUrl)
-          setWorkspaceId(event.workspaceId)
-          break
-        case "error":
-          setErrorMessage(event.message)
-          break
-      }
-    })
+    const off = window.electronAPI.onSubmitProgress(
+      (event: SubmitProgress) => {
+        setStage(event.stage)
+        switch (event.stage) {
+          case "uploading":
+          case "uploaded":
+            setUpload({ current: event.current, total: event.total })
+            break
+          case "extracted":
+            setExtractedChars(event.chars)
+            setExtractedFailed(event.failed)
+            break
+          case "done":
+            setWorkspaceUrl(event.workspaceUrl)
+            setWorkspaceId(event.workspaceId)
+            break
+          case "error":
+            setErrorMessage(event.message)
+            break
+        }
+      },
+    )
 
     return () => {
-      resizeObserver.disconnect()
       off()
     }
   }, [])
 
   const handleOpenWorkspace = () => {
     if (workspaceUrl) {
-      // Open in default browser via shell
       window.open(workspaceUrl, "_blank")
     }
   }
@@ -88,16 +76,28 @@ const Solutions: React.FC<SolutionsProps> = ({ setView }) => {
 
   const stageLabel = (s: SubmitProgress["stage"]) => {
     switch (s) {
-      case "creating-workspace": return "Creating workspace..."
-      case "workspace-created": return "Workspace ready"
-      case "uploading": return `Uploading screenshot ${upload.current} / ${upload.total}...`
-      case "uploaded": return `Uploaded ${upload.current} / ${upload.total}`
-      case "extracting": return "Running vision extract..."
-      case "extracted": return `Extracted ${extractedChars.toLocaleString()} chars${extractedFailed > 0 ? ` (${extractedFailed} failed)` : ""}`
-      case "saving-chart-data": return "Saving chart data..."
-      case "done": return "Submitted"
-      case "error": return `Error: ${errorMessage}`
-      default: return s
+      case "creating-workspace":
+        return "Creating workspace…"
+      case "workspace-created":
+        return "Workspace ready"
+      case "uploading":
+        return `Uploading ${upload.current} / ${upload.total}…`
+      case "uploaded":
+        return `Uploaded ${upload.current} / ${upload.total}`
+      case "extracting":
+        return "Running vision extract…"
+      case "extracted":
+        return `Extracted ${extractedChars.toLocaleString()} chars${
+          extractedFailed > 0 ? ` (${extractedFailed} failed)` : ""
+        }`
+      case "saving-chart-data":
+        return "Saving chart data…"
+      case "done":
+        return "Submitted"
+      case "error":
+        return `Error: ${errorMessage}`
+      default:
+        return s
     }
   }
 
@@ -106,50 +106,77 @@ const Solutions: React.FC<SolutionsProps> = ({ setView }) => {
   const isInProgress = !isError && !isDone
 
   return (
-    <div ref={contentRef} className="p-4 flex flex-col gap-3 text-white max-w-md">
-      <h2 className="text-lg font-semibold">Submission</h2>
-
+    <div className="select-none">
       <div
-        className={`px-3 py-2 rounded text-sm ${
-          isError
-            ? "bg-red-900/40 border border-red-700"
-            : isDone
-            ? "bg-green-900/40 border border-green-700"
-            : "bg-white/5 border border-white/10"
-        }`}
+        className="hud-rail flex items-center h-9 px-3 border-b"
+        style={{ borderColor: "rgba(255,255,255,0.07)" }}
       >
-        <div className="flex items-center gap-2">
-          {isInProgress && (
-            <span className="inline-block w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-          )}
-          {isDone && <span className="text-green-400">OK</span>}
-          {isError && <span className="text-red-400">!</span>}
-          <span>{stageLabel(stage)}</span>
+        <div className="hud-grip" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
         </div>
+        <span className="hud-caption ml-3">Submission</span>
       </div>
 
-      {isDone && workspaceUrl && (
-        <div className="flex flex-col gap-2">
-          <button
-            onClick={handleOpenWorkspace}
-            className="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700 text-sm"
-          >
-            Open in CasePanel -&gt;
-          </button>
-          {workspaceId && (
-            <div className="text-xs text-white/40 font-mono">{workspaceId}</div>
-          )}
-        </div>
-      )}
-
-      {(isDone || isError) && (
-        <button
-          onClick={handleNewBatch}
-          className="px-4 py-2 bg-white/10 rounded hover:bg-white/20 text-sm"
+      <div className="px-3.5 pb-3.5 pt-3 flex flex-col gap-3">
+        <div
+          className="hud-panel px-3 py-2.5 flex items-center gap-2.5 text-[12.5px]"
+          style={{
+            borderColor: isError
+              ? "rgba(240,148,148,0.3)"
+              : isDone
+                ? "rgba(122,230,197,0.3)"
+                : undefined,
+          }}
         >
-          Start new batch
-        </button>
-      )}
+          {isInProgress && (
+            <span className="hud-blip w-2 h-2 rounded-full bg-[rgb(122,230,197)]" />
+          )}
+          {isDone && (
+            <Check className="w-4 h-4 text-[rgb(122,230,197)]" aria-hidden />
+          )}
+          {isError && (
+            <AlertTriangle
+              className="w-4 h-4 text-[rgb(240,148,148)]"
+              aria-hidden
+            />
+          )}
+          <span className="text-white/85">{stageLabel(stage)}</span>
+        </div>
+
+        {isDone && workspaceUrl && (
+          <div className="flex flex-col gap-2">
+            <button
+              onClick={handleOpenWorkspace}
+              className="hud-btn hud-btn-primary"
+              type="button"
+            >
+              Open in CasePanel
+              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden />
+            </button>
+            {workspaceId && (
+              <div className="hud-caption normal-case tracking-normal text-white/35">
+                {workspaceId}
+              </div>
+            )}
+          </div>
+        )}
+
+        {(isDone || isError) && (
+          <button
+            onClick={handleNewBatch}
+            className="hud-btn"
+            type="button"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden />
+            Start new batch
+          </button>
+        )}
+      </div>
     </div>
   )
 }

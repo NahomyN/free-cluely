@@ -25,9 +25,6 @@ const Queue: React.FC<QueueProps> = ({ setView }) => {
     variant: "neutral",
   })
 
-  const contentRef = useRef<HTMLDivElement>(null)
-  const barRef = useRef<HTMLDivElement>(null)
-
   const [patientLabel, setPatientLabel] = useState("")
   const [chiefComplaint, setChiefComplaint] = useState("")
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -37,10 +34,12 @@ const Queue: React.FC<QueueProps> = ({ setView }) => {
   const patientLabelRef = useRef(patientLabel)
   const chiefComplaintRef = useRef(chiefComplaint)
   const screenshotCountRef = useRef(0)
-  useEffect(() => { patientLabelRef.current = patientLabel }, [patientLabel])
-  useEffect(() => { chiefComplaintRef.current = chiefComplaint }, [chiefComplaint])
-
-
+  useEffect(() => {
+    patientLabelRef.current = patientLabel
+  }, [patientLabel])
+  useEffect(() => {
+    chiefComplaintRef.current = chiefComplaint
+  }, [chiefComplaint])
 
   const queryResult = useQuery<Array<{ path: string; preview: string }>, Error>(
     ["screenshots"],
@@ -62,9 +61,15 @@ const Queue: React.FC<QueueProps> = ({ setView }) => {
   )
   const screenshots = queryResult.data ?? []
   const refetch = queryResult.refetch
-  useEffect(() => { screenshotCountRef.current = screenshots.length }, [screenshots.length])
+  useEffect(() => {
+    screenshotCountRef.current = screenshots.length
+  }, [screenshots.length])
 
-  const showToast = (title: string, description: string, variant: ToastVariant) => {
+  const showToast = (
+    title: string,
+    description: string,
+    variant: ToastVariant,
+  ) => {
     setToastMessage({ title, description, variant })
     setToastOpen(true)
   }
@@ -83,20 +88,9 @@ const Queue: React.FC<QueueProps> = ({ setView }) => {
     }
   }
 
+  // IPC subscriptions only. Window sizing is owned solely by App.tsx now —
+  // no ResizeObserver here (three competing observers were the growth bug).
   useEffect(() => {
-    const updateDimensions = () => {
-      if (contentRef.current) {
-        window.electronAPI.updateContentDimensions({
-          width: contentRef.current.scrollWidth,
-          height: contentRef.current.scrollHeight,
-        })
-      }
-    }
-
-    const resizeObserver = new ResizeObserver(updateDimensions)
-    if (contentRef.current) resizeObserver.observe(contentRef.current)
-    updateDimensions()
-
     const cleanupFunctions = [
       window.electronAPI.onScreenshotTaken(() => refetch()),
       window.electronAPI.onResetView(() => {
@@ -122,7 +116,6 @@ const Queue: React.FC<QueueProps> = ({ setView }) => {
     ]
 
     return () => {
-      resizeObserver.disconnect()
       cleanupFunctions.forEach((cleanup) => cleanup())
     }
   }, [])
@@ -138,88 +131,109 @@ const Queue: React.FC<QueueProps> = ({ setView }) => {
     })
   }
 
+  const hasShots = screenshots.length > 0
+  const hasPatient = patientLabel.trim().length > 0
+  const hasComplaint = chiefComplaint.trim().length > 0
+  const canSubmit = hasShots && hasPatient && hasComplaint
+
+  // The button itself tells you the next required step instead of just
+  // sitting greyed-out with no explanation.
+  const submitLabel = !hasShots
+    ? "Capture a screenshot first"
+    : !hasPatient
+      ? "Add a patient"
+      : !hasComplaint
+        ? "Add a chief complaint"
+        : "Submit batch"
+
   return (
-    <div
-      ref={barRef}
-      style={{ position: "relative", width: "100%", pointerEvents: "auto" }}
-      className="select-none"
-    >
-      <div className="bg-transparent w-full">
-        <div ref={contentRef} className="px-2 py-1">
-          <Toast
-            open={toastOpen}
-            onOpenChange={setToastOpen}
-            variant={toastMessage.variant}
-            duration={3000}
-          >
-            <ToastTitle>{toastMessage.title}</ToastTitle>
-            <ToastDescription>{toastMessage.description}</ToastDescription>
-          </Toast>
+    <div className="select-none">
+      <QueueCommands
+        screenshots={screenshots}
+        onSettingsToggle={() => setIsSettingsOpen((v) => !v)}
+      />
 
-          <div className="w-fit">
-            <QueueCommands
-              screenshots={screenshots}
-              onSettingsToggle={() => setIsSettingsOpen((v) => !v)}
-            />
-          </div>
+      <div className="px-3.5 pb-3.5 pt-3 flex flex-col gap-3">
+        <Toast
+          open={toastOpen}
+          onOpenChange={setToastOpen}
+          variant={toastMessage.variant}
+          duration={3000}
+        >
+          <ToastTitle>{toastMessage.title}</ToastTitle>
+          <ToastDescription>{toastMessage.description}</ToastDescription>
+        </Toast>
 
-          <div className="mt-3 flex flex-col gap-2 p-3 rounded-lg bg-black/40 backdrop-blur-md border border-white/10">
+        <div className="hud-panel p-3 flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <label className="hud-caption hud-caption-strong">Patient</label>
             <input
               type="text"
               value={patientLabel}
               onChange={(e) => setPatientLabel(e.target.value)}
-              placeholder="Patient name or MRN"
-              className="bg-white/5 text-white px-3 py-2 rounded text-sm outline-none focus:bg-white/10"
+              placeholder="Name or MRN"
+              className="hud-input hud-input-solid"
             />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="hud-caption hud-caption-strong">
+              Chief complaint
+            </label>
             <input
               type="text"
               value={chiefComplaint}
               onChange={(e) => setChiefComplaint(e.target.value)}
-              placeholder="Chief complaint or page text"
-              className="bg-white/5 text-white px-3 py-2 rounded text-sm outline-none focus:bg-white/10"
+              placeholder="Reason for encounter / page text"
+              className="hud-input hud-input-solid"
             />
-            <div className="flex items-center justify-between text-xs text-white/60">
-              <span>{screenshots.length} screenshot{screenshots.length === 1 ? "" : "s"} in batch</span>
-              <button
-                onClick={handleSubmit}
-                disabled={
-                  screenshots.length === 0 ||
-                  !patientLabel.trim() ||
-                  !chiefComplaint.trim()
-                }
-                className="px-4 py-1.5 bg-blue-600 rounded hover:bg-blue-700 disabled:bg-zinc-700 disabled:cursor-not-allowed text-white text-sm"
-              >
-                Submit batch
-              </button>
-            </div>
           </div>
 
-          {screenshots.length > 0 && (
-            <div className="mt-3">
-              <ScreenshotQueue
-                isLoading={false}
-                screenshots={screenshots}
-                onDeleteScreenshot={handleDeleteScreenshot}
-              />
-            </div>
-          )}
-
-          {isSettingsOpen && (
-            <div className="mt-3">
-              <SettingsPanel onClose={() => setIsSettingsOpen(false)} />
-            </div>
-          )}
+          <div className="flex items-center justify-between pt-0.5">
+            <span className="hud-caption">
+              {screenshots.length} shot{screenshots.length === 1 ? "" : "s"} in
+              batch
+            </span>
+            <button
+              onClick={handleSubmit}
+              disabled={!canSubmit}
+              className="hud-btn hud-btn-primary"
+              type="button"
+            >
+              {submitLabel}
+              {canSubmit && (
+                <span className="flex items-center gap-1 pl-1">
+                  <span className="hud-key hud-key-on">Ctrl</span>
+                  <span className="hud-key hud-key-on">↵</span>
+                </span>
+              )}
+            </button>
+          </div>
         </div>
-      </div>
 
-      <SubmitConfirmModal
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        patientLabel={patientLabel.trim()}
-        chiefComplaint={chiefComplaint.trim()}
-        screenshotCount={screenshots.length}
-        onConfirm={handleConfirmedSubmit}
-      />
+        {hasShots && (
+          <div className="flex flex-col gap-1.5">
+            <span className="hud-caption">Batch</span>
+            <ScreenshotQueue
+              isLoading={false}
+              screenshots={screenshots}
+              onDeleteScreenshot={handleDeleteScreenshot}
+            />
+          </div>
+        )}
+
+        <SubmitConfirmModal
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          patientLabel={patientLabel.trim()}
+          chiefComplaint={chiefComplaint.trim()}
+          screenshotCount={screenshots.length}
+          onConfirm={handleConfirmedSubmit}
+        />
+
+        {isSettingsOpen && (
+          <SettingsPanel onClose={() => setIsSettingsOpen(false)} />
+        )}
+      </div>
     </div>
   )
 }

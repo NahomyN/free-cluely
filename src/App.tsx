@@ -30,9 +30,11 @@ const App: React.FC = () => {
       clearScreenshotCache()
       setView("queue")
     })
-    const cleanupQueueCleared = window.electronAPI.onScreenshotQueueCleared(() => {
-      clearScreenshotCache()
-    })
+    const cleanupQueueCleared = window.electronAPI.onScreenshotQueueCleared(
+      () => {
+        clearScreenshotCache()
+      }
+    )
 
     return () => {
       cleanupResetView()
@@ -40,47 +42,61 @@ const App: React.FC = () => {
     }
   }, [])
 
+  // The ONLY place that reports window size. Previously Queue, Solutions and
+  // this component each ran their own observer (plus a MutationObserver that
+  // fired on every CSS animation tick) all pushing different heights into the
+  // same setter — they fought each other and, with unconstrained screenshots,
+  // grew the window without bound. One rAF-debounced observer on the outer
+  // wrapper, send only when the integer height actually changes.
   useEffect(() => {
-    if (!containerRef.current) return
+    const el = containerRef.current
+    if (!el) return
 
-    const updateHeight = () => {
-      if (!containerRef.current) return
+    let frame = 0
+    let lastHeight = -1
+
+    const measure = () => {
+      frame = 0
+      const next = Math.ceil(el.scrollHeight)
+      if (next === lastHeight) return
+      lastHeight = next
       window.electronAPI?.updateContentDimensions({
-        width: containerRef.current.scrollWidth,
-        height: containerRef.current.scrollHeight
+        width: el.scrollWidth,
+        height: next
       })
     }
 
-    const resizeObserver = new ResizeObserver(updateHeight)
-    resizeObserver.observe(containerRef.current)
-    updateHeight()
+    const schedule = () => {
+      if (frame) return
+      frame = requestAnimationFrame(measure)
+    }
 
-    const mutationObserver = new MutationObserver(updateHeight)
-    mutationObserver.observe(containerRef.current, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      characterData: true
-    })
+    const resizeObserver = new ResizeObserver(schedule)
+    resizeObserver.observe(el)
+    schedule()
 
     return () => {
+      if (frame) cancelAnimationFrame(frame)
       resizeObserver.disconnect()
-      mutationObserver.disconnect()
     }
-  }, [view])
+  }, [])
 
   return (
-    <div ref={containerRef} className="min-h-0">
-      <QueryClientProvider client={queryClient}>
-        <ToastProvider>
-          {view === "queue" ? (
-            <Queue setView={setView} />
-          ) : (
-            <Solutions setView={setView} />
-          )}
-          <ToastViewport />
-        </ToastProvider>
-      </QueryClientProvider>
+    // Transparent gutter: gives the soft shadow + rounded corners room to
+    // breathe inside the frameless window instead of being clipped.
+    <div ref={containerRef} className="inline-block p-4 align-top">
+      <div className="hud-shell w-[404px]">
+        <QueryClientProvider client={queryClient}>
+          <ToastProvider>
+            {view === "queue" ? (
+              <Queue setView={setView} />
+            ) : (
+              <Solutions setView={setView} />
+            )}
+            <ToastViewport />
+          </ToastProvider>
+        </QueryClientProvider>
+      </div>
     </div>
   )
 }

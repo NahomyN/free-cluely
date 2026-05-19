@@ -34,9 +34,11 @@ interface ToastProps
 }
 
 const toastVariants: Record<ToastVariant, string> = {
-  neutral: "bg-yellow-500 text-white",
-  success: "bg-green-500 text-white",
-  error: "bg-red-500 text-white"
+  neutral: "border-white/12 text-white/85",
+  success:
+    "border-[rgba(122,230,197,0.35)] text-[rgb(122,230,197)] [&_*]:text-[rgb(122,230,197)]",
+  error:
+    "border-[rgba(240,148,148,0.4)] text-[rgb(240,148,148)] [&_*]:text-[rgb(240,148,148)]"
 }
 
 const Toast = React.forwardRef<
@@ -46,7 +48,7 @@ const Toast = React.forwardRef<
   <ToastPrimitive.Root
     ref={ref}
     className={cn(
-      "group fixed top-4 left-4 z-50 w-auto max-w-sm px-4 py-2 rounded-lg shadow-lg animate-in fade-in slide-in-from-bottom",
+      "group fixed top-3 left-1/2 -translate-x-1/2 z-50 w-auto max-w-[340px] px-3.5 py-2 rounded-xl border bg-[rgba(12,15,17,0.82)] backdrop-blur-xl shadow-[0_18px_50px_-16px_rgba(0,0,0,0.8)] animate-in",
       toastVariants[variant],
       className
     )}

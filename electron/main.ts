@@ -22,6 +22,11 @@ export class AppState {
   // View management
   private view: "queue" | "solutions" = "queue"
 
+  // Single-flight guard. Global shortcuts auto-repeat while held and Ctrl+H
+  // had no re-entrancy protection, so overlapping captures interleaved the
+  // window hide/show and stranded visibility state. One capture at a time.
+  private isCapturing: boolean = false
+
   constructor() {
     // Initialize WindowHelper with this
     this.windowHelper = new WindowHelper(this)
@@ -115,21 +120,35 @@ export class AppState {
     }
   }
 
+  public static readonly CAPTURE_IN_PROGRESS = "SCREENSHOT_IN_PROGRESS"
+
   // Screenshot management methods
   public async takeScreenshot(): Promise<string> {
     if (!this.getMainWindow()) throw new Error("No main window available")
 
-    const wasVisible = this.isVisible()
-    const screenshotPath = await this.screenshotHelper.takeScreenshot(
-      () => {
-        if (wasVisible) this.hideMainWindow()
-      },
-      () => {
-        if (wasVisible) this.showMainWindow()
-      }
-    )
+    if (this.isCapturing) {
+      throw new Error(AppState.CAPTURE_IN_PROGRESS)
+    }
+    this.isCapturing = true
 
-    return screenshotPath
+    // wasVisible is read from the real OS window (WindowHelper.isVisible now
+    // proxies BrowserWindow.isVisible), so the hide/show pair can no longer
+    // desync against a stale boolean.
+    const wasVisible = this.isVisible()
+    try {
+      const screenshotPath = await this.screenshotHelper.takeScreenshot(
+        () => {
+          if (wasVisible) this.hideMainWindow()
+        },
+        () => {
+          if (wasVisible) this.showMainWindow()
+        }
+      )
+
+      return screenshotPath
+    } finally {
+      this.isCapturing = false
+    }
   }
 
   public async getImagePreview(filepath: string): Promise<string> {
@@ -195,7 +214,9 @@ export class AppState {
               })
             }
           } catch (error) {
-            console.error("Error taking screenshot from tray:", error)
+            if ((error as Error)?.message !== AppState.CAPTURE_IN_PROGRESS) {
+              console.error("Error taking screenshot from tray:", error)
+            }
           }
         }
       },

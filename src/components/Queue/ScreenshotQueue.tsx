@@ -11,17 +11,20 @@ interface ScreenshotQueueProps {
   screenshots: Screenshot[]
   onDeleteScreenshot: (index: number) => void
 }
+
 const ScreenshotQueue: React.FC<ScreenshotQueueProps> = ({
   isLoading,
   screenshots,
-  onDeleteScreenshot
+  onDeleteScreenshot,
 }) => {
   if (screenshots.length === 0) {
-    return <></>
+    return null
   }
 
+  // Fixed-size tiles in a horizontally scrolling strip. Adding screenshots
+  // scrolls sideways — it can no longer inflate the window height.
   return (
-    <div className="flex overflow-x-auto gap-2 pb-2">
+    <div className="hud-strip">
       {screenshots.map((screenshot, index) => (
         <ScreenshotItem
           key={screenshot.path}

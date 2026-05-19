@@ -28,7 +28,11 @@ export class ShortcutsHelper {
           preview
         })
       } catch (error) {
-        console.error("Error capturing screenshot:", error)
+        // Ignore the single-flight guard: a second Ctrl+H while a capture is
+        // already running is a no-op, not an error worth logging.
+        if ((error as Error)?.message !== AppState.CAPTURE_IN_PROGRESS) {
+          console.error("Error capturing screenshot:", error)
+        }
       }
     })
 
@@ -37,15 +41,10 @@ export class ShortcutsHelper {
       mainWindow?.webContents.send("submit-shortcut")
     })
 
-    globalShortcut.register("Escape", () => {
-      this.appState.processingHelper.cancelOngoingRequests()
-      this.appState.clearQueues()
-      this.appState.setView("queue")
-      const mainWindow = this.appState.getMainWindow()
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send("reset-view")
-      }
-    })
+    // Escape is scoped to the overlay's own webContents via before-input-event
+    // (see registerWindowInputShortcuts). It is intentionally NOT a global
+    // shortcut: registering Escape globally swallowed it system-wide for every
+    // other application while this app was running.
 
     globalShortcut.register("CommandOrControl+Left", () =>
       this.appState.moveWindowLeft()
@@ -81,6 +80,26 @@ export class ShortcutsHelper {
 
     app.on("will-quit", () => {
       globalShortcut.unregisterAll()
+    })
+
+    this.registerWindowInputShortcuts()
+  }
+
+  // Keys that should only fire when the overlay itself is focused, so they
+  // don't hijack the rest of the desktop.
+  private registerWindowInputShortcuts(): void {
+    const mainWindow = this.appState.getMainWindow()
+    if (!mainWindow) return
+
+    mainWindow.webContents.on("before-input-event", (_event, input) => {
+      if (input.type === "keyDown" && input.key === "Escape") {
+        this.appState.processingHelper.cancelOngoingRequests()
+        this.appState.clearQueues()
+        this.appState.setView("queue")
+        if (!mainWindow.isDestroyed()) {
+          mainWindow.webContents.send("reset-view")
+        }
+      }
     })
   }
 }
