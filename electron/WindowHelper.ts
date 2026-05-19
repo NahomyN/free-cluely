@@ -35,6 +35,11 @@ export class WindowHelper {
   private currentX: number = 0
   private currentY: number = 0
 
+  // Initial placement waits for the renderer's first real content measurement
+  // (see setWindowDimensions). Flipped true once that one-time
+  // anchor-above-Start has happened; every resize after is top-anchored.
+  private placedFromContent: boolean = false
+
   private fadeTimer: NodeJS.Timeout | null = null
 
   constructor(appState: AppState) {
@@ -56,12 +61,25 @@ export class WindowHelper {
   public setWindowDimensions(width: number, height: number): void {
     if (!this.mainWindow || this.mainWindow.isDestroyed()) return
 
-    const newHeight = Math.max(MIN_HEIGHT, Math.ceil(height))
-
     // Width is intentionally frozen. Sub-pixel scrollWidth wobble creates a
     // feedback loop and any x-anchoring strategy drifts the window. Only the
     // bottom edge moves as content height changes.
     void width
+
+    // First real content measurement. centerWindow() ran at ready-to-show
+    // against the stale constructor height (DEFAULT_HEIGHT), so the bottom
+    // edge was off by (realHeight - DEFAULT_HEIGHT). Now that the renderer
+    // has reported the true height, place the blob ONCE for real — centred,
+    // bottom BOTTOM_GAP above the taskbar. This is the only non-top-anchored
+    // resize; everything after it falls through to the top-left anchor below,
+    // so screenshots growing the batch never make the window walk or jump.
+    if (!this.placedFromContent) {
+      this.placedFromContent = true
+      this.anchorAboveStart(height)
+      return
+    }
+
+    const newHeight = Math.max(MIN_HEIGHT, Math.ceil(height))
 
     const current = this.mainWindow.getBounds()
     if (current.height === newHeight) return
@@ -283,22 +301,24 @@ export class WindowHelper {
     }
   }
 
-  // Horizontally centred, vertically anchored just above the taskbar so the
-  // overlay opens right over the Windows Start button rather than dead-centre.
-  // workAreaSize already excludes the taskbar, so (height - h - BOTTOM_GAP) is
-  // the gap above Start. Content growth still extends the bottom edge downward
-  // (top-left is anchored in setWindowDimensions); this only sets where the
-  // blob first lands.
-  private centerWindow(): void {
+  // Places the window horizontally centred with its bottom edge BOTTOM_GAP
+  // above the taskbar, sized to `height`. workAreaSize already excludes the
+  // taskbar, so (workArea.height - h - BOTTOM_GAP) is the gap above the
+  // Windows Start button. Used for the one-time initial placement (with the
+  // real measured content height) and the re-centre shortcut. Subsequent
+  // content growth is top-anchored in setWindowDimensions, not here.
+  private anchorAboveStart(height: number): void {
     if (!this.mainWindow || this.mainWindow.isDestroyed()) {
       return
     }
 
-    const primaryDisplay = screen.getPrimaryDisplay()
-    const workArea = primaryDisplay.workAreaSize
+    const workArea = screen.getPrimaryDisplay().workAreaSize
     const windowBounds = this.mainWindow.getBounds()
     const windowWidth = windowBounds.width || DEFAULT_WIDTH
-    const windowHeight = windowBounds.height || DEFAULT_HEIGHT
+    const windowHeight = Math.max(
+      MIN_HEIGHT,
+      Math.ceil(height) || DEFAULT_HEIGHT
+    )
     const centerX = Math.floor((workArea.width - windowWidth) / 2)
     const bottomY = Math.max(
       0,
@@ -316,6 +336,15 @@ export class WindowHelper {
     this.windowSize = { width: windowWidth, height: windowHeight }
     this.currentX = centerX
     this.currentY = bottomY
+  }
+
+  // Re-centre shortcut / tray: re-anchor using the window's CURRENT real
+  // height (content was measured long ago, so getBounds is authoritative).
+  private centerWindow(): void {
+    if (!this.mainWindow || this.mainWindow.isDestroyed()) {
+      return
+    }
+    this.anchorAboveStart(this.mainWindow.getBounds().height)
   }
 
   public centerAndShowWindow(): void {
