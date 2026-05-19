@@ -97,8 +97,26 @@ npm run dist
 ```
 
 Produces an NSIS installer under `release/` (e.g.
-`release/CasePanel Setup 1.0.0.exe`). Branded icons are not yet included;
-electron-builder uses the default Electron icon for now.
+`release/CasePanel Setup 1.0.0.exe`). The app and installer use the
+CasePanel/Aclera desktop icon in `build/icon.ico`. Release metadata is owned by
+Aclera-AI and uses an all-rights-reserved copyright line.
+
+## Verification
+
+```powershell
+npm run build
+npm run smoke:mock
+npm run dist
+```
+
+`npm run smoke:mock` starts the included mock backend on an isolated local port
+and verifies the pair -> workspace -> upload -> extract -> chart-data contract.
+
+Manual Windows release QA is tracked in
+[`docs/windows-qa-checklist.md`](docs/windows-qa-checklist.md). Release process
+notes are in [`docs/release-checklist.md`](docs/release-checklist.md). The
+latest non-interactive local smoke result is documented in
+[`docs/windows-local-smoke.md`](docs/windows-local-smoke.md).
 
 ## Release signing
 
@@ -114,6 +132,9 @@ npm run dist
 `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD` may be used instead for Windows-only
 release jobs. If these variables are absent, electron-builder will still build
 unsigned local artifacts.
+
+The GitHub Actions workflow `.github/workflows/release-windows.yml` uses the
+same variables from repository secrets and uploads the Windows artifacts.
 
 ## Third-party attribution
 

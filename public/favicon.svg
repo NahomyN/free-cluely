@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <rect width="32" height="32" rx="7" fill="#F8FAF7"/>
+  <text x="3" y="26" font-family="system-ui, sans-serif" font-weight="700" font-size="28">
+    <tspan fill="hsl(174, 72%, 40%)">A</tspan>
+  </text>
+  <circle cx="27" cy="7" r="4" fill="hsl(38, 92%, 50%)"/>
+</svg>

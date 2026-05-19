@@ -8,6 +8,10 @@ const startUrl = isDev
   ? "http://localhost:5180"
   : `file://${path.join(app.getAppPath(), "dist/index.html")}`
 
+const iconPath = app.isPackaged
+  ? path.join(process.resourcesPath, "icon.png")
+  : path.join(app.getAppPath(), "build", "icon.png")
+
 export class WindowHelper {
   private mainWindow: BrowserWindow | null = null
   private isWindowVisible: boolean = false
@@ -80,6 +84,7 @@ export class WindowHelper {
       fullscreenable: false,
       hasShadow: true,
       backgroundColor: "#1a1a1a",
+      icon: iconPath,
       focusable: true,
       resizable: true,
       movable: true,

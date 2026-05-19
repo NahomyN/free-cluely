@@ -4,6 +4,11 @@ import { WindowHelper } from "./WindowHelper"
 import { ScreenshotHelper } from "./ScreenshotHelper"
 import { ShortcutsHelper } from "./shortcuts"
 import { ProcessingHelper } from "./ProcessingHelper"
+import path from "node:path"
+
+const iconPath = app.isPackaged
+  ? path.join(process.resourcesPath, "icon.png")
+  : path.join(app.getAppPath(), "build", "icon.png")
 
 export class AppState {
   private static instance: AppState | null = null
@@ -149,19 +154,7 @@ export class AppState {
   }
 
   public createTray(): void {
-    // Create a simple tray icon
-    const image = nativeImage.createEmpty()
-    
-    // Try to use a system template image for better integration
-    let trayImage = image
-    try {
-      // Create a minimal icon - just use an empty image and set the title
-      trayImage = nativeImage.createFromBuffer(Buffer.alloc(0))
-    } catch (error) {
-      console.log("Using empty tray image")
-      trayImage = nativeImage.createEmpty()
-    }
-    
+    const trayImage = nativeImage.createFromPath(iconPath)
     this.tray = new Tray(trayImage)
     
     const contextMenu = Menu.buildFromTemplate([
@@ -228,6 +221,8 @@ export class AppState {
 // Application initialization
 async function initializeApp() {
   const appState = AppState.getInstance()
+
+  app.setAppUserModelId("com.acleraai.casepanel.overlay")
 
   // Initialize IPC handlers before window creation
   initializeIpcHandlers(appState)

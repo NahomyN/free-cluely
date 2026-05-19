@@ -12,13 +12,15 @@
     "electron:build": "tsc -p electron/tsconfig.json && cross-env NODE_ENV=production electron .",
     "app:dev": "concurrently \"npm run dev -- --port 5180\" \"wait-on http://localhost:5180 && npm run electron:dev\"",
     "app:build": "npm run build && electron-builder",
+    "smoke:mock": "node tools/smoke/mock-contract.js",
     "watch": "tsc -p electron/tsconfig.json --watch",
     "start": "npm run app:dev",
     "dist": "npm run app:build"
   },
   "build": {
-    "appId": "com.casepanel.overlay",
+    "appId": "com.acleraai.casepanel.overlay",
     "productName": "CasePanel",
+    "copyright": "Copyright (c) 2026 Aclera-AI. All rights reserved.",
     "files": [
       "dist/**/*",
       "dist-electron/**/*",
@@ -28,9 +30,16 @@
     "asarUnpack": [
       "node_modules/screenshot-desktop/**/*"
     ],
+    "extraResources": [
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      }
+    ],
     "directories": {
       "output": "release"
     },
+    "icon": "build/icon.ico",
     "mac": {
       "category": "public.app-category.productivity",
       "target": [
@@ -44,6 +53,7 @@
       ]
     },
     "win": {
+      "icon": "build/icon.ico",
       "target": [
         {
           "target": "nsis",
@@ -65,6 +75,7 @@
         ".dll"
       ],
       "signtoolOptions": {
+        "publisherName": "Aclera-AI",
         "signingHashAlgorithms": [
           "sha256"
         ],
@@ -92,11 +103,14 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
     }
   },
   "keywords": [],
-  "author": "",
+  "author": "Aclera-AI",
+  "copyright": "Copyright (c) 2026 Aclera-AI. All rights reserved.",
   "license": "UNLICENSED",
   "private": true,
   "description": "Windows-first Electron overlay for clinical encounter capture, paired to a CasePanel server.",
