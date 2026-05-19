@@ -21,13 +21,22 @@ const App: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const cleanup = window.electronAPI.onResetView(() => {
-      queryClient.removeQueries(["screenshots"])
+    const clearScreenshotCache = () => {
+      queryClient.setQueryData(["screenshots"], [])
+      queryClient.invalidateQueries(["screenshots"])
+    }
+
+    const cleanupResetView = window.electronAPI.onResetView(() => {
+      clearScreenshotCache()
       setView("queue")
+    })
+    const cleanupQueueCleared = window.electronAPI.onScreenshotQueueCleared(() => {
+      clearScreenshotCache()
     })
 
     return () => {
-      cleanup()
+      cleanupResetView()
+      cleanupQueueCleared()
     }
   }, [])
 

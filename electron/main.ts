@@ -105,6 +105,14 @@ export class AppState {
 
     // Reset view to initial state
     this.setView("queue")
+    this.sendToRenderer("screenshot-queue-cleared")
+  }
+
+  private sendToRenderer(channel: string, payload?: unknown): void {
+    const mainWindow = this.getMainWindow()
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send(channel, payload)
+    }
   }
 
   // Screenshot management methods

@@ -29,6 +29,7 @@ interface ElectronAPI {
   onScreenshotTaken: (
     callback: (data: ScreenshotPreview) => void
   ) => () => void
+  onScreenshotQueueCleared: (callback: () => void) => () => void
   onResetView: (callback: () => void) => () => void
   moveWindowLeft: () => Promise<void>
   moveWindowRight: () => Promise<void>
@@ -71,6 +72,13 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.on("screenshot-taken", subscription)
     return () => {
       ipcRenderer.removeListener("screenshot-taken", subscription)
+    }
+  },
+  onScreenshotQueueCleared: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on("screenshot-queue-cleared", subscription)
+    return () => {
+      ipcRenderer.removeListener("screenshot-queue-cleared", subscription)
     }
   },
   onResetView: (callback: () => void) => {

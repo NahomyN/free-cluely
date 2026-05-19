@@ -20,6 +20,7 @@ export interface ElectronAPI {
   getScreenshots: () => Promise<ScreenshotPreview[]>
   deleteScreenshot: (path: string) => Promise<{ success: boolean; error?: string }>
   onScreenshotTaken: (callback: (data: ScreenshotPreview) => void) => () => void
+  onScreenshotQueueCleared: (callback: () => void) => () => void
   onResetView: (callback: () => void) => () => void
   moveWindowLeft: () => Promise<void>
   moveWindowRight: () => Promise<void>

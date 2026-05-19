@@ -52,26 +52,18 @@ export class ScreenshotHelper {
   }
 
   public clearQueues(): void {
-    // Clear screenshotQueue
-    this.screenshotQueue.forEach((screenshotPath) => {
-      fs.unlink(screenshotPath, (err) => {
-        if (err)
-          console.error(`Error deleting screenshot at ${screenshotPath}:`, err)
-      })
-    })
-    this.screenshotQueue = []
+    const queuedScreenshots = [...this.screenshotQueue]
+    const queuedExtraScreenshots = [...this.extraScreenshotQueue]
 
-    // Clear extraScreenshotQueue
-    this.extraScreenshotQueue.forEach((screenshotPath) => {
-      fs.unlink(screenshotPath, (err) => {
-        if (err)
-          console.error(
-            `Error deleting extra screenshot at ${screenshotPath}:`,
-            err
-          )
-      })
-    })
+    this.screenshotQueue = []
     this.extraScreenshotQueue = []
+
+    queuedScreenshots.forEach((screenshotPath) => {
+      this.removeFileIfPresent(screenshotPath, "screenshot")
+    })
+    queuedExtraScreenshots.forEach((screenshotPath) => {
+      this.removeFileIfPresent(screenshotPath, "extra screenshot")
+    })
   }
 
   public async takeScreenshot(
@@ -139,23 +131,37 @@ export class ScreenshotHelper {
   }
 
   public async deleteScreenshot(
-    path: string
+    filePath: string
   ): Promise<{ success: boolean; error?: string }> {
     try {
-      await fs.promises.unlink(path)
-      if (this.view === "queue") {
-        this.screenshotQueue = this.screenshotQueue.filter(
-          (filePath) => filePath !== path
-        )
-      } else {
-        this.extraScreenshotQueue = this.extraScreenshotQueue.filter(
-          (filePath) => filePath !== path
-        )
-      }
+      await fs.promises.unlink(filePath)
+      this.removeFromQueues(filePath)
       return { success: true }
     } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      if (code === "ENOENT") {
+        this.removeFromQueues(filePath)
+        return { success: true }
+      }
       console.error("Error deleting file:", error)
-      return { success: false, error: error.message }
+      return { success: false, error: (error as Error).message }
     }
+  }
+
+  private removeFromQueues(filePath: string): void {
+    this.screenshotQueue = this.screenshotQueue.filter(
+      (queuedPath) => queuedPath !== filePath
+    )
+    this.extraScreenshotQueue = this.extraScreenshotQueue.filter(
+      (queuedPath) => queuedPath !== filePath
+    )
+  }
+
+  private removeFileIfPresent(filePath: string, label: string): void {
+    fs.unlink(filePath, (err) => {
+      if (err && (err as NodeJS.ErrnoException).code !== "ENOENT") {
+        console.error(`Error deleting ${label} at ${filePath}:`, err)
+      }
+    })
   }
 }
