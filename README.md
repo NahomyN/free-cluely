@@ -88,7 +88,9 @@ npm start
 The mock listens on `http://localhost:7777` and accepts pairing PIN `12345`.
 In the overlay, set the endpoint to `http://localhost:7777` and pair with
 that PIN. Submits will exercise the full workspace -> upload ->
-extract-screenshots -> chart-data flow against fake responses.
+extract-screenshots -> chart-data flow against fake responses. The mock also
+serves `/workspace/<id>` so the **Open in CasePanel** button opens a simple
+local workspace page during QA.
 
 ## Build
 
@@ -110,7 +112,8 @@ npm run dist
 ```
 
 `npm run smoke:mock` starts the included mock backend on an isolated local port
-and verifies the pair -> workspace -> upload -> extract -> chart-data contract.
+and verifies the pair -> workspace -> upload -> extract -> chart-data contract,
+including the mock workspace page used by **Open in CasePanel**.
 
 Manual Windows release QA is tracked in
 [`docs/windows-qa-checklist.md`](docs/windows-qa-checklist.md). Release process

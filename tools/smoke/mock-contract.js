@@ -96,6 +96,12 @@ async function runSmoke() {
     throw new Error(`Expected chart save status, got ${chart.status}`)
   }
 
+  const workspacePage = await fetch(`${BASE_URL}/workspace/${workspace.public_id}`)
+  const workspaceHtml = await workspacePage.text()
+  if (!workspacePage.ok || !workspaceHtml.includes("Smoke Patient")) {
+    throw new Error("Mock workspace page did not render submitted workspace")
+  }
+
   console.log(
     JSON.stringify({
       paired: true,

@@ -33,8 +33,25 @@ function send(res, status, body) {
   res.end(JSON.stringify(body))
 }
 
+function sendHtml(res, status, body) {
+  res.writeHead(status, {
+    "Content-Type": "text/html; charset=utf-8",
+    "Access-Control-Allow-Origin": "*",
+  })
+  res.end(body)
+}
+
 function sendError(res, status, detail) {
   send(res, status, { detail })
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
 }
 
 async function readJsonBody(req) {
@@ -91,7 +108,8 @@ const server = http.createServer(async (req, res) => {
     return
   }
 
-  const url = req.url || "/"
+  const requestUrl = new URL(req.url || "/", "http://localhost")
+  const url = requestUrl.pathname
   const method = req.method || "GET"
   console.log(`[mock] ${method} ${url}`)
 
@@ -123,6 +141,54 @@ const server = http.createServer(async (req, res) => {
     })
   }
 
+  // Tiny mock UI for local QA. The real CasePanel deployment serves its own
+  // web app here; this route keeps the overlay's "Open in CasePanel" button
+  // testable while using only the API mock.
+  let m = url.match(/^\/workspace\/([^/]+)$/)
+  if (method === "GET" && m) {
+    const wsId = decodeURIComponent(m[1])
+    const ws = workspaces.get(wsId)
+    if (!ws) {
+      return sendHtml(res, 404, `<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Mock CasePanel</title></head>
+  <body><h1>Workspace not found</h1><p>${escapeHtml(wsId)}</p></body>
+</html>`)
+    }
+
+    return sendHtml(res, 200, `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Mock CasePanel - ${escapeHtml(wsId)}</title>
+    <style>
+      body { margin: 0; font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f172a; color: #e5e7eb; }
+      main { max-width: 840px; margin: 48px auto; padding: 0 24px; }
+      .panel { border: 1px solid #334155; border-radius: 8px; background: #111827; padding: 20px; }
+      h1 { margin: 0 0 8px; font-size: 22px; }
+      dl { display: grid; grid-template-columns: 140px 1fr; gap: 8px 16px; }
+      dt { color: #94a3b8; }
+      dd { margin: 0; }
+      pre { white-space: pre-wrap; background: #020617; border: 1px solid #1f2937; border-radius: 6px; padding: 12px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="panel">
+        <h1>Mock CasePanel Workspace</h1>
+        <dl>
+          <dt>Workspace</dt><dd>${escapeHtml(wsId)}</dd>
+          <dt>Patient</dt><dd>${escapeHtml(ws.display_name)}</dd>
+          <dt>Files</dt><dd>${ws.files.length}</dd>
+        </dl>
+        <h2>Chart Text</h2>
+        <pre>${escapeHtml(ws.chart_text || "(empty)")}</pre>
+      </div>
+    </main>
+  </body>
+</html>`)
+  }
+
   // Everything below requires the mock token.
   if (!checkAuth(req, res)) return
 
@@ -146,7 +212,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Upload file: POST /api/v1/workspaces/{id}/files
-  let m = url.match(/^\/api\/v1\/workspaces\/([^/]+)\/files$/)
+  m = url.match(/^\/api\/v1\/workspaces\/([^/]+)\/files$/)
   if (method === "POST" && m) {
     const wsId = m[1]
     if (!workspaces.has(wsId)) return sendError(res, 404, "Workspace not found")
