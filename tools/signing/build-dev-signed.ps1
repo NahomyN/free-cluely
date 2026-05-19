@@ -18,6 +18,13 @@ $resolvedPfx = Resolve-Path $PfxPath
 $env:CSC_LINK = $resolvedPfx
 $env:CSC_KEY_PASSWORD = $Password
 
+if ($env:CASEPANEL_DEV_SIGN_WITH_TIMESTAMP -ne "1") {
+  # Self-signed local handoff builds do not need a trusted timestamp, and the
+  # public timestamp service can fail on locked-down or offline networks.
+  $env:ELECTRON_BUILDER_OFFLINE = "true"
+  Write-Host "Timestamping disabled for dev signing. Set CASEPANEL_DEV_SIGN_WITH_TIMESTAMP=1 to re-enable it."
+}
+
 Write-Host "Building signed Windows artifacts with $resolvedPfx"
 & npm.cmd run dist
 if ($LASTEXITCODE -ne 0) {

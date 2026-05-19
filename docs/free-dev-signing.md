@@ -44,6 +44,9 @@ Windows user.
 
 - The default local dev PFX password is `casepanel-dev-cert`.
 - To override it, set `CASEPANEL_DEV_CERT_PASSWORD` before generating/building.
+- Dev-signed local builds skip public timestamping by default so they work on
+  locked-down or offline networks. Set `CASEPANEL_DEV_SIGN_WITH_TIMESTAMP=1`
+  before `npm run dist:dev-signed` if you explicitly want timestamping.
 - Do not send or commit the `.pfx`.
 - If Windows says the publisher is not trusted, the tester did not import the
   `.cer` successfully.
