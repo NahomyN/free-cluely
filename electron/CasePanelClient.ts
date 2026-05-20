@@ -217,8 +217,15 @@ export class CasePanelClient {
     // Convention: web app at the same host, /workspace/{id}. If your deployment
     // splits API and web onto different domains, override via WEB_BASE_URL env.
     const apiBase = this.getEndpoint()
-    const webBase = process.env.CASEPANEL_WEB_BASE_URL || apiBase
+    const webBase = process.env.CASEPANEL_WEB_BASE_URL || this.defaultWebBase(apiBase)
     return `${webBase}/workspace/${workspaceId}`
+  }
+
+  private defaultWebBase(apiBase: string): string {
+    if (/^https?:\/\/(localhost|127\.0\.0\.1):8000\b/.test(apiBase)) {
+      return "http://localhost:3000"
+    }
+    return apiBase
   }
 
   // ----- Composite flow: submitBatch -----

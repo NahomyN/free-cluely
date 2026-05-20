@@ -13,6 +13,7 @@
     "app:dev": "concurrently \"npm run dev -- --port 5180\" \"wait-on http://localhost:5180 && npm run electron:dev\"",
     "app:build": "npm run build && electron-builder",
     "smoke:mock": "node tools/smoke/mock-contract.js",
+    "smoke:casepanel-local": "node tools/smoke/casepanel-local-contract.js",
     "signing:dev-cert": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/signing/create-dev-cert.ps1",
     "signing:trust-dev-cert": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/signing/trust-dev-cert.ps1",
     "dist:dev-signed": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/signing/build-dev-signed.ps1",

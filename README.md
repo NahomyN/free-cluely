@@ -42,7 +42,7 @@ on screen.
 
 The first time you open Settings, paste your CasePanel server URL (for
 example `https://casepanel.example.com`), click **Pair**, and enter the
-six-digit pairing PIN your CasePanel server shows you. The pairing token is
+5-digit pairing PIN your CasePanel server shows you. The pairing token is
 encrypted on disk via Electron's `safeStorage` and persisted in
 `electron-store`.
 
@@ -91,6 +91,19 @@ that PIN. Submits will exercise the full workspace -> upload ->
 extract-screenshots -> chart-data flow against fake responses. The mock also
 serves `/workspace/<id>` so the **Open in CasePanel** button opens a simple
 local workspace page during QA.
+
+To test against the real local CasePanel dev environment, start CasePanel's
+backend on `http://localhost:8000` and frontend on `http://localhost:3000`,
+then run:
+
+```powershell
+npm run smoke:casepanel-local
+```
+
+By default this verifies pairing, workspace creation, screenshot upload, chart
+save, and the workspace deep link. Set `CASEPANEL_LOCAL_RUN_OCR=1` to also run
+the Document Intelligence -> `gpt-5.4-nano` screenshot OCR endpoint when those
+Azure credentials are configured locally.
 
 ## Build
 

@@ -30,6 +30,7 @@ export interface ExtractResponse {
   extracted_chars: number
   files_processed: number
   files_failed: Array<{ file_id: string; reason: string }>
+  files_failed_count?: number
 }
 
 // Submit-batch progress events. Streamed from main to renderer over the
