@@ -40,12 +40,20 @@ interface ElectronAPI {
     endpoint: string
     hasToken: boolean
     user: CasePanelUser | null
+    isLocalDev: boolean
+    localDevAvailable: boolean
   }>
-  setCasePanelEndpoint: (url: string) => Promise<{ ok: true }>
+  setCasePanelEndpoint: (
+    url: string
+  ) => Promise<{ ok: true } | { ok: false; error: string }>
   casePanelPair: (
     pin: string
   ) => Promise<
     | { ok: true; user: CasePanelUser }
+    | { ok: false; error: string }
+  >
+  casePanelConnectLocalDev: () => Promise<
+    | { ok: true; user: CasePanelUser; endpoint: string }
     | { ok: false; error: string }
   >
   casePanelUnpair: () => Promise<{ ok: true }>
@@ -97,6 +105,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
   setCasePanelEndpoint: (url: string) =>
     ipcRenderer.invoke("set-casepanel-endpoint", url),
   casePanelPair: (pin: string) => ipcRenderer.invoke("casepanel-pair", pin),
+  casePanelConnectLocalDev: () =>
+    ipcRenderer.invoke("casepanel-connect-local-dev"),
   casePanelUnpair: () => ipcRenderer.invoke("casepanel-unpair"),
   submitBatch: (args: SubmitArgs) => ipcRenderer.invoke("submit-batch", args),
   onSubmitProgress: (callback: (event: any) => void) => {

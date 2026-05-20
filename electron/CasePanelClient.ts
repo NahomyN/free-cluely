@@ -34,6 +34,14 @@ interface SubmitBatchArgs {
   screenshotPaths: string[]
 }
 
+const LOCAL_DEV_ENDPOINT = (
+  process.env.CASEPANEL_LOCAL_API_URL || "http://localhost:8000"
+).replace(/\/+$/, "")
+const LOCAL_DEV_TOKEN = process.env.CASEPANEL_LOCAL_DEV_TOKEN || "dev-token"
+const LOCAL_DEV_CONNECT_ENABLED =
+  process.env.NODE_ENV === "development" ||
+  process.env.CASEPANEL_ENABLE_LOCAL_DEV_CONNECT === "1"
+
 // We type the Store loosely because electron-store's generics confuse TS when
 // the persisted shape includes optional fields. Operationally we always read
 // through these accessors which enforce the shape.
@@ -66,7 +74,9 @@ export class CasePanelClient {
 
   setEndpoint(url: string): void {
     // Strip trailing slash so we can concat paths without doubling.
-    this.store.set("endpoint", url.replace(/\/+$/, ""))
+    const normalized = url.replace(/\/+$/, "")
+    this.assertSafeEndpoint(normalized)
+    this.store.set("endpoint", normalized)
   }
 
   // ----- Token -----
@@ -89,6 +99,14 @@ export class CasePanelClient {
     return (this.store.get("user") as PairingResponse["user"]) ?? null
   }
 
+  isLocalDevAuth(): boolean {
+    return this.isLocalDevEndpoint(this.getEndpoint()) && this.hasToken()
+  }
+
+  isLocalDevConnectAvailable(): boolean {
+    return LOCAL_DEV_CONNECT_ENABLED
+  }
+
   clearAuth(): void {
     this.store.delete("tokenEncrypted")
     this.store.delete("user")
@@ -100,6 +118,34 @@ export class CasePanelClient {
     }
     const encrypted = safeStorage.encryptString(token)
     this.store.set("tokenEncrypted", encrypted.toString("base64"))
+  }
+
+  async pairLocalDev(): Promise<PairingResponse> {
+    if (!LOCAL_DEV_CONNECT_ENABLED) {
+      throw new Error("Local dev connect is disabled outside the dev app.")
+    }
+
+    const res = await fetch(`${LOCAL_DEV_ENDPOINT}/api/v1/pairing/generate`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${LOCAL_DEV_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ device_name: "CasePanel desktop overlay (local dev)" }),
+    })
+
+    if (!res.ok) {
+      const detail = await this.readErrorDetail(res)
+      throw new Error(`Local dev pairing failed (${res.status}): ${detail}`)
+    }
+
+    const data = (await res.json()) as { code?: string }
+    if (!data.code) {
+      throw new Error("Local dev pairing failed: backend did not return a pairing code.")
+    }
+
+    this.setEndpoint(LOCAL_DEV_ENDPOINT)
+    return this.pair(data.code)
   }
 
   // ----- Pairing -----
@@ -222,10 +268,43 @@ export class CasePanelClient {
   }
 
   private defaultWebBase(apiBase: string): string {
-    if (/^https?:\/\/(localhost|127\.0\.0\.1):8000\b/.test(apiBase)) {
+    if (this.isLocalDevEndpoint(apiBase)) {
       return "http://localhost:3000"
     }
     return apiBase
+  }
+
+  private isLocalDevEndpoint(apiBase: string): boolean {
+    try {
+      const parsed = new URL(apiBase)
+      return (
+        parsed.protocol === "http:" &&
+        (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") &&
+        parsed.port === "8000"
+      )
+    } catch {
+      return false
+    }
+  }
+
+  private assertSafeEndpoint(apiBase: string): void {
+    let parsed: URL
+    try {
+      parsed = new URL(apiBase)
+    } catch {
+      throw new Error("CasePanel endpoint must be a valid URL.")
+    }
+
+    if (parsed.protocol === "https:") return
+    if (parsed.protocol === "http:" && this.isLocalDevEndpoint(apiBase)) return
+    if (
+      parsed.protocol === "http:" &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+    ) {
+      return
+    }
+
+    throw new Error("CasePanel endpoint must use HTTPS outside localhost.")
   }
 
   // ----- Composite flow: submitBatch -----

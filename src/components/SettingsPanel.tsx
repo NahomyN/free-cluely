@@ -9,18 +9,23 @@ export function SettingsPanel({ onClose }: Props) {
   const [endpoint, setEndpoint] = useState("")
   const [pin, setPin] = useState("")
   const [hasToken, setHasToken] = useState(false)
+  const [isLocalDev, setIsLocalDev] = useState(false)
+  const [localDevAvailable, setLocalDevAvailable] = useState(false)
   const [user, setUser] = useState<{
     display_name: string
     email: string
   } | null>(null)
   const [status, setStatus] = useState("")
   const [pairing, setPairing] = useState(false)
+  const [localDevConnecting, setLocalDevConnecting] = useState(false)
 
   const refresh = async () => {
     const cfg = await window.electronAPI.getCasePanelConfig()
     setEndpoint(cfg.endpoint)
     setHasToken(cfg.hasToken)
     setUser(cfg.user)
+    setIsLocalDev(cfg.isLocalDev)
+    setLocalDevAvailable(cfg.localDevAvailable)
   }
 
   useEffect(() => {
@@ -28,18 +33,36 @@ export function SettingsPanel({ onClose }: Props) {
   }, [])
 
   const handleSaveEndpoint = async () => {
-    await window.electronAPI.setCasePanelEndpoint(endpoint)
-    setStatus("Endpoint saved.")
+    const result = await window.electronAPI.setCasePanelEndpoint(endpoint)
+    if (result.ok) {
+      setStatus("Endpoint saved.")
+    } else {
+      setStatus(`Error: ${result.error}`)
+    }
   }
 
   const handlePair = async () => {
     setPairing(true)
-    setStatus("Pairing…")
+    setStatus("Pairing...")
     const result = await window.electronAPI.casePanelPair(pin)
     setPairing(false)
     if (result.ok) {
       setStatus(`Paired as ${result.user.display_name}.`)
       setPin("")
+      await refresh()
+    } else {
+      setStatus(`Error: ${result.error}`)
+    }
+  }
+
+  const handleConnectLocalDev = async () => {
+    setLocalDevConnecting(true)
+    setStatus("Connecting to local CasePanel...")
+    const result = await window.electronAPI.casePanelConnectLocalDev()
+    setLocalDevConnecting(false)
+    if (result.ok) {
+      setEndpoint(result.endpoint)
+      setStatus(`Connected to local CasePanel as ${result.user.display_name}.`)
       await refresh()
     } else {
       setStatus(`Error: ${result.error}`)
@@ -73,7 +96,7 @@ export function SettingsPanel({ onClose }: Props) {
             type="text"
             value={endpoint}
             onChange={(e) => setEndpoint(e.target.value)}
-            placeholder="http://localhost:7777"
+            placeholder="http://localhost:8000"
             className="hud-input"
           />
           <button
@@ -84,6 +107,16 @@ export function SettingsPanel({ onClose }: Props) {
             Save
           </button>
         </div>
+        {localDevAvailable && (
+          <button
+            onClick={handleConnectLocalDev}
+            disabled={localDevConnecting}
+            className="hud-btn self-start"
+            type="button"
+          >
+            {localDevConnecting ? "Connecting..." : "Connect local dev"}
+          </button>
+        )}
       </div>
 
       <div
@@ -103,6 +136,11 @@ export function SettingsPanel({ onClose }: Props) {
               <div className="text-[11px] text-white/40 truncate">
                 {user.email}
               </div>
+              {isLocalDev && (
+                <div className="text-[11px] text-white/40 truncate">
+                  localhost:8000
+                </div>
+              )}
             </div>
             <button
               onClick={handleUnpair}
@@ -115,7 +153,7 @@ export function SettingsPanel({ onClose }: Props) {
         ) : (
           <div className="flex flex-col gap-2">
             <p className="text-[11px] leading-relaxed text-white/45">
-              Open CasePanel web → Settings → “Pair desktop overlay”, then enter
+              Open CasePanel web - Settings - "Pair desktop overlay", then enter
               the 5-digit code.
             </p>
             <div className="flex gap-2">
@@ -128,7 +166,7 @@ export function SettingsPanel({ onClose }: Props) {
                 onChange={(e) =>
                   setPin(e.target.value.replace(/\D/g, ""))
                 }
-                placeholder="• • • • •"
+                placeholder="0 0 0 0 0"
                 className="hud-input text-center tracking-[0.5em]"
               />
               <button

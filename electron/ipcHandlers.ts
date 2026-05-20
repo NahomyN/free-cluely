@@ -79,12 +79,18 @@ export function initializeIpcHandlers(appState: AppState): void {
       endpoint: client.getEndpoint(),
       hasToken: client.hasToken(),
       user: client.getUser(),
+      isLocalDev: client.isLocalDevAuth(),
+      localDevAvailable: client.isLocalDevConnectAvailable(),
     }
   })
 
   ipcMain.handle("set-casepanel-endpoint", async (_event, url: string) => {
-    appState.processingHelper.getCasePanelClient().setEndpoint(url)
-    return { ok: true }
+    try {
+      appState.processingHelper.getCasePanelClient().setEndpoint(url)
+      return { ok: true }
+    } catch (e: any) {
+      return { ok: false, error: e?.message ?? "Endpoint save failed" }
+    }
   })
 
   ipcMain.handle("casepanel-pair", async (_event, pin: string) => {
@@ -93,6 +99,16 @@ export function initializeIpcHandlers(appState: AppState): void {
       return { ok: true, user: result.user }
     } catch (e: any) {
       return { ok: false, error: e?.message ?? "Pairing failed" }
+    }
+  })
+
+  ipcMain.handle("casepanel-connect-local-dev", async () => {
+    try {
+      const client = appState.processingHelper.getCasePanelClient()
+      const result = await client.pairLocalDev()
+      return { ok: true, user: result.user, endpoint: client.getEndpoint() }
+    } catch (e: any) {
+      return { ok: false, error: e?.message ?? "Local dev connection failed" }
     }
   })
 

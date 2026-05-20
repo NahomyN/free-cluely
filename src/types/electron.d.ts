@@ -31,12 +31,20 @@ export interface ElectronAPI {
     endpoint: string
     hasToken: boolean
     user: CasePanelUser | null
+    isLocalDev: boolean
+    localDevAvailable: boolean
   }>
-  setCasePanelEndpoint: (url: string) => Promise<{ ok: true }>
+  setCasePanelEndpoint: (
+    url: string
+  ) => Promise<{ ok: true } | { ok: false; error: string }>
   casePanelPair: (
     pin: string
   ) => Promise<
     | { ok: true; user: CasePanelUser }
+    | { ok: false; error: string }
+  >
+  casePanelConnectLocalDev: () => Promise<
+    | { ok: true; user: CasePanelUser; endpoint: string }
     | { ok: false; error: string }
   >
   casePanelUnpair: () => Promise<{ ok: true }>

@@ -94,7 +94,11 @@ local workspace page during QA.
 
 To test against the real local CasePanel dev environment, start CasePanel's
 backend on `http://localhost:8000` and frontend on `http://localhost:3000`,
-then run:
+then open the overlay settings and click **Connect local dev**. This uses the
+CasePanel local `dev-token` only to mint a normal overlay token, so the rest of
+the desktop flow matches production pairing.
+
+The same contract can be checked without the UI:
 
 ```powershell
 npm run smoke:casepanel-local
