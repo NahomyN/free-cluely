@@ -9,7 +9,10 @@ import screenshot from "screenshot-desktop"
 export class ScreenshotHelper {
   private screenshotQueue: string[] = []
   private extraScreenshotQueue: string[] = []
-  private readonly MAX_SCREENSHOTS = 20
+  // Matches backend MAX_SCREENSHOTS_PER_BATCH (backend/routes/case_panel.py).
+  // When this drifts above the backend cap, /extract-screenshots returns 413
+  // and the user only learns after submitting.
+  private readonly MAX_SCREENSHOTS = 30
 
   private readonly screenshotDir: string
   private readonly extraScreenshotDir: string
