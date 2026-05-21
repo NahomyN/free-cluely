@@ -57,9 +57,16 @@ const Solutions: React.FC<SolutionsProps> = ({ setView }) => {
     }
   }, [])
 
-  const handleOpenWorkspace = () => {
-    if (workspaceUrl) {
-      window.open(workspaceUrl, "_blank")
+  const handleOpenWorkspace = async () => {
+    if (!workspaceUrl) return
+    // Must NOT use window.open here — in Electron's renderer that creates a
+    // new in-app BrowserWindow (the workspace then renders inside the overlay
+    // shell instead of the system browser). Delegate to shell.openExternal
+    // via the preload bridge so Chrome (or whatever the user's default is)
+    // handles the URL.
+    const result = await window.electronAPI.openExternal(workspaceUrl)
+    if (!result.ok) {
+      console.error("Failed to open workspace URL externally:", result.error)
     }
   }
 

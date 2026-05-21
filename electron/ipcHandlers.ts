@@ -1,6 +1,6 @@
 // ipcHandlers.ts
 
-import { ipcMain, app } from "electron"
+import { ipcMain, app, shell } from "electron"
 import { AppState } from "./main"
 
 export function initializeIpcHandlers(appState: AppState): void {
@@ -148,6 +148,30 @@ export function initializeIpcHandlers(appState: AppState): void {
 
   ipcMain.handle("center-and-show-window", async () => {
     appState.centerAndShowWindow()
+  })
+
+  // Open a URL in the user's system default browser.
+  //
+  // Renderer must not call window.open(url, "_blank") — in Electron that opens
+  // a new in-app BrowserWindow (Case Panel was rendering inside its own
+  // overlay shell instead of Chrome). Validate scheme defensively before
+  // delegating to shell.openExternal so a compromised renderer can't trigger
+  // file://, javascript:, or other dangerous handlers.
+  ipcMain.handle("open-external", async (_event, url: string) => {
+    if (typeof url !== "string" || url.length === 0 || url.length > 4096) {
+      return { ok: false, error: "invalid_url" }
+    }
+    try {
+      const parsed = new URL(url)
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        return { ok: false, error: "unsupported_scheme" }
+      }
+      await shell.openExternal(url)
+      return { ok: true }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "open_failed"
+      return { ok: false, error: message }
+    }
   })
 
 }

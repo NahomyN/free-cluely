@@ -65,6 +65,9 @@ interface ElectronAPI {
     }) => void
   ) => () => void
   onSubmitShortcut: (callback: () => void) => () => void
+  openExternal: (
+    url: string
+  ) => Promise<{ ok: true } | { ok: false; error: string }>
 }
 
 contextBridge.exposeInMainWorld("electronAPI", {
@@ -123,5 +126,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
     return () => {
       ipcRenderer.removeListener("submit-shortcut", subscription)
     }
-  }
+  },
+  openExternal: (url: string) => ipcRenderer.invoke("open-external", url),
 } as ElectronAPI)

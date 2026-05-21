@@ -54,6 +54,9 @@ export interface ElectronAPI {
   }) => Promise<{ ok: true }>
   onSubmitProgress: (callback: (event: SubmitProgress) => void) => () => void
   onSubmitShortcut: (callback: () => void) => () => void
+  openExternal: (
+    url: string
+  ) => Promise<{ ok: true } | { ok: false; error: string }>
 }
 
 declare global {
