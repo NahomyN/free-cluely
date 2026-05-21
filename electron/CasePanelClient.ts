@@ -259,6 +259,59 @@ export class CasePanelClient {
     }
   }
 
+  async setActivePhaseToIntakeWithOverlayMarker(workspaceId: string): Promise<void> {
+    // Backend PUT now merges ui_state atomically via JSONB ||, so we send just the
+    // patch — no GET-merge-PUT race; concurrent writes to other ui_state keys are preserved.
+    const body = JSON.stringify({
+      active_phase: 'intake',
+      ui_state: { created_via_overlay: true },
+    })
+
+    // 3 attempts with 500 ms base backoff — covers transient 5xx / network blips
+    // without burning time on deterministic 4xx client errors.
+    const PHASE_FLIP_MAX_ATTEMPTS = 3
+    const PHASE_FLIP_BACKOFF_MS = 500
+
+    for (let attempt = 1; attempt <= PHASE_FLIP_MAX_ATTEMPTS; attempt += 1) {
+      let res: Response
+      try {
+        res = await this.authedFetch(`/api/v1/workspaces/${workspaceId}`, {
+          method: 'PUT',
+          body,
+        })
+      } catch (networkErr) {
+        // Network / DNS failure — treat as transient and retry, unless last attempt.
+        if (attempt === PHASE_FLIP_MAX_ATTEMPTS) throw networkErr
+        await this.abortableDelay(PHASE_FLIP_BACKOFF_MS * attempt)
+        continue
+      }
+
+      if (res.ok) return
+
+      // 4xx errors are client-side defects that will never succeed on retry — fail fast.
+      if (res.status >= 400 && res.status < 500) {
+        throw new Error(`Set phase failed (${res.status}): ${await this.readErrorDetail(res)}`)
+      }
+
+      // 5xx (or unexpected status): retry unless this was the last attempt.
+      if (attempt === PHASE_FLIP_MAX_ATTEMPTS) {
+        throw new Error(`Set phase failed (${res.status}): ${await this.readErrorDetail(res)}`)
+      }
+      await this.abortableDelay(PHASE_FLIP_BACKOFF_MS * attempt)
+    }
+  }
+
+  /** Sleep for `ms` milliseconds, but cancel immediately if abortController fires. */
+  private abortableDelay(ms: number): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      const t = setTimeout(resolve, ms)
+      this.abortController?.signal.addEventListener('abort', () => {
+        clearTimeout(t)
+        reject(new DOMException('Aborted', 'AbortError'))
+      }, { once: true })
+    })
+  }
+
   getWorkspaceUrl(workspaceId: string): string {
     // Convention: web app at the same host, /workspace/{id}. If your deployment
     // splits API and web onto different domains, override via WEB_BASE_URL env.
@@ -354,6 +407,10 @@ export class CasePanelClient {
           `Chief complaint: ${args.chiefComplaint.trim()}`,
         )
       }
+
+      // Mark workspace as overlay-handoff-eligible and route to intake phase so
+      // the web app lands the user on IntakePage with the overlay's files visible.
+      await this.setActivePhaseToIntakeWithOverlayMarker(ws.public_id)
 
       yield {
         stage: "done",
